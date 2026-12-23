@@ -10,22 +10,35 @@
      azul de marca quedó fijo en el CSS compilado: marca.sh lo cambia por var(--sh-marca) al construir la imagen.
    - Además: ajustes a piezas de Chatwoot que no son nuestras (no se les pueden poner clases) y lo poco que su Tailwind compilado no trae.
 
-   Reglas: sin !important (esta hoja se carga de última y gana por orden), sin selectores amplios ([class*="…"], header, div:has(img)…), móvil
+   Reglas: sin !important salvo en la letra (esta hoja se carga de última y gana por orden), sin selectores amplios ([class*="…"], header, div:has(img)…), móvil
    primero (la regla base es la del celular; @media (min-width: …) agrega lo de pantallas grandes) y colores como variables RGB sin comas,
    como las de Chatwoot: rgb(var(--x)) o rgb(var(--x) / opacidad). La excepción son las piezas de Chatwoot pensadas para el computador que no
    caben en el celular: su arreglo va en @media (max-width: 767px), para no repetir sus estilos de computador (5.1).
+
+   El aspecto es el del ERP (Sin-huellas, src/index.css y src/layouts/ErpLayout.jsx): letra Poppins, barra lateral blanca, esmeralda suave
+   en lo activo, tarjetas blancas muy redondeadas, pastillas y botones en el verde del bufete.
 
    1. Paleta · 2. Tokens de Chatwoot en claro · 3. Modo oscuro · 4. Identidad · 5. Piezas de Chatwoot · 6. Lo que su Tailwind no trae
    ========================================================================================================================================== */
 
 
 /* 1. Paleta del bufete -------------------------------------------------------------------------------------------------------------------
-   Del logo: el verde #0E301F y el oro #D4A048. Modo claro «Verde Institucional»; modo oscuro «Nocturno Sin Huellas». */
+   La misma del ERP: --sh-forest-800 y --sh-gold-500. */
 
 :root {
-  --sh-verde: 14 48 31;       /* #0E301F, el verde del logo */
-  --sh-oro: 212 160 72;       /* #D4A048, el oro del logo */
+  --sh-verde: 22 63 48;       /* #163F30 */
+  --sh-oro: 217 170 67;       /* #D9AA43 */
   --sh-marca: var(--sh-verde);
+
+  /* Lo activo (menú, pestañas): esmeralda 50, 200, 950 y 700 de Tailwind, como en el ERP */
+  --sh-activo-fondo: 236 253 245;
+  --sh-activo-borde: 167 243 208;
+  --sh-activo-texto: 2 44 34;
+  --sh-activo-icono: 4 120 87;
+  /* Pestaña elegida: la pastilla casi negra del ERP */
+  --sh-pastilla: 15 23 42;
+  --sh-pastilla-texto: 255 255 255;
+  --sh-sombra: 0 1px 2px rgb(15 23 42 / .05);
 
   /* WhatsApp, para la vista previa del lanzador: el mensaje se muestra con los colores con que lo ve el cliente */
   --sh-wa-fondo: 239 234 226;
@@ -36,142 +49,148 @@
 }
 
 
-/* 2. Modo claro «Verde Institucional» ------------------------------------------------------------------------------------------------------
-   Fondo #F3F5F2, superficies blancas, texto #17211C, primario el verde del logo, secundario #2F6B4F, éxito #1F7A5A, oro de acento.
-   El azul de Chatwoot (pestañas activas, enlaces, enfoques, burbujas de quien atiende) pasa a una escala verde de 12 pasos con la misma
-   lógica: 1–2 fondos, 3–5 rellenos suaves, 6–8 bordes, 9–10 color sólido y su hover, 11–12 textos. */
+/* 2. Modo claro ----------------------------------------------------------------------------------------------------------------------------
+   Fondo #F8FAF9, superficies blancas, grises «slate» de Tailwind y esmeralda, como el ERP. El azul de Chatwoot (pestañas activas, enlaces,
+   enfoques, burbujas de quien atiende) pasa a una escala esmeralda de 12 pasos con la misma lógica: 1–2 fondos, 3–5 rellenos suaves,
+   6–8 bordes, 9–10 color sólido y su hover, 11–12 textos. */
 
 :root {
-  --background-color: 243 245 242;
-  --surface-1: 243 245 242;    /* el lienzo de las listas y la conversación; cajas, menús y ventanas siguen blancos */
-  --slate-12: 23 33 28;
+  --background-color: 248 250 249;
+  --surface-1: 248 250 249;    /* el lienzo de la conversación; listas, cajas, menús y ventanas son blancos */
+  --border-weak: 232 237 242;
+  --border-strong: 203 213 225;
+  --border-container: 226 232 240;
 
-  --blue-1: 248 251 249;
-  --blue-2: 239 246 242;
-  --blue-3: 227 239 232;
-  --blue-4: 210 230 218;
-  --blue-5: 190 218 202;
-  --blue-6: 164 201 181;
-  --blue-7: 129 177 152;
-  --blue-8: 84 141 112;
+  --slate-1: 252 253 254;
+  --slate-2: 248 250 252;
+  --slate-3: 241 245 249;
+  --slate-4: 235 240 245;
+  --slate-5: 226 232 240;
+  --slate-6: 214 222 232;
+  --slate-7: 203 213 225;
+  --slate-8: 176 188 204;
+  --slate-9: 130 146 168;
+  --slate-10: 100 116 139;
+  --slate-11: 71 85 105;
+  --slate-12: 15 23 42;
+
+  --blue-1: 247 254 251;
+  --blue-2: 241 253 248;
+  --blue-3: 236 253 245;
+  --blue-4: 209 250 229;
+  --blue-5: 187 247 218;
+  --blue-6: 167 243 208;
+  --blue-7: 110 231 183;
+  --blue-8: 52 180 130;
   --blue-9: var(--sh-marca);
-  --blue-10: 23 74 49;
-  --blue-11: 47 107 79;        /* secundario: enlaces y estados en revisión */
-  --blue-12: 14 48 31;
+  --blue-10: 30 82 63;         /* --sh-forest-700 */
+  --blue-11: 6 95 70;
+  --blue-12: 2 44 34;
 
-  --text-blue: 14 48 31;
-  --solid-blue: 227 240 232;   /* burbujas de quien atiende */
-  --solid-blue-2: 248 251 249;
-  --border-blue: 14, 48, 31, .45;
-  --border-blue-strong: 14 48 31;
+  --text-blue: 2 44 34;
+  --solid-amber: 254 243 199;  /* notas privadas: el ámbar suave de los avisos del ERP */
+  --solid-blue: 220 247 234;   /* burbujas de quien atiende */
+  --solid-blue-2: 247 254 251;
+  --border-blue: 22, 63, 48, .45;
+  --border-blue-strong: 22 63 48;
 
-  /* Éxito (#1F7A5A): la escala teal de Chatwoot (en línea, avisos de éxito) con la misma lógica de 12 pasos */
-  --teal-1: 248 252 250;
-  --teal-2: 240 249 245;
-  --teal-3: 222 243 233;
-  --teal-4: 203 235 220;
-  --teal-5: 182 225 205;
-  --teal-6: 157 211 187;
-  --teal-7: 124 192 163;
-  --teal-8: 78 165 131;
-  --teal-9: 31 122 90;
-  --teal-10: 26 108 79;
-  --teal-11: 31 122 90;
-  --teal-12: 14 58 42;
+  /* Éxito: la escala teal de Chatwoot (en línea, avisos de éxito) */
+  --teal-1: 247 254 251;
+  --teal-2: 241 253 248;
+  --teal-3: 236 253 245;
+  --teal-4: 209 250 229;
+  --teal-5: 187 247 218;
+  --teal-6: 167 243 208;
+  --teal-7: 110 231 183;
+  --teal-8: 52 180 130;
+  --teal-9: 4 120 87;
+  --teal-10: 6 95 70;
+  --teal-11: 4 120 87;
+  --teal-12: 2 44 34;
 }
 
-/* La barra lateral en el verde del logo, con letra clara: se redefinen las variables de Chatwoot solo dentro de ella. Son todas las que usa
-   lo que vive en la barra, menús incluidos (el del perfil se abre dentro de ella); si faltara una, ese elemento saldría con el color claro.
-   Va con #app: la barra es el único <aside> dentro de la aplicación; los paneles que se abren encima (el de una plantilla, en Ajustes →
-   Plantillas) también son <aside>, pero Chatwoot los pone fuera de #app, y con «aside» a secas su letra salía blanca sobre blanco. */
+/* La barra lateral es blanca y el lienzo no */
 body:not(.dark) #app aside {
-  --background-color: var(--sh-verde);
-  --slate-12: 255 255 255;
-  --slate-11: 207 224 214;
-  --slate-10: 160 190 174;
-  --slate-9: 128 163 145;
-  --slate-4: 36 84 60;
-  --slate-3: 27 69 48;
-  --alpha-1: 255, 255, 255, .06;
-  --alpha-2: 255, 255, 255, .12;
-  --alpha-3: 19, 56, 37, .98;   /* fondo de los menús */
-  --border-weak: 31 76 54;
-  --border-strong: 42 94 68;
-  --border-container: 31 76 54;
-  --button-color: 22 62 42;     /* el buscador y el botón de redactar */
-  --sh-marca: 128 199 164;      /* interruptores y enfoques: el verde claro del modo oscuro, que sí se ve sobre el verde */
+  --background-color: 255 255 255;
 }
 
 
-/* 3. Modo oscuro «Nocturno Sin Huellas» ----------------------------------------------------------------------------------------------------
-   El Nocturno Sereno tal cual: fondo #121820, superficie #1B2430, texto #E6ECF2, secundario #8FA3B8, éxito #4CC38A. Solo el primario pasa
-   del azul al verde de la marca, aclarado (#80C7A4) para que se lea sobre lo oscuro. */
+/* 3. Modo oscuro ---------------------------------------------------------------------------------------------------------------------------
+   El del ERP: fondo #0F1217, barra #161920, tarjetas #181B23, controles #202530, bordes #2A303D y esmeralda #34D399. */
 
 .dark {
-  --sh-marca: 128 199 164;     /* #80C7A4 */
+  --sh-marca: 52 211 153;
 
-  --background-color: 18 24 32;
-  --surface-1: 18 24 32;       /* el lienzo */
-  --surface-2: 27 36 48;
-  --surface-active: 42 54 70;
-  --solid-1: 27 36 48;
-  --solid-2: 33 43 57;
-  --solid-3: 42 54 70;
-  --solid-active: 42 54 70;
-  --card-color: 27 36 48;
-  --button-color: 33 43 57;
-  --label-background: 33 43 57;
-  --border-weak: 34 44 58;
-  --border-strong: 46 59 77;
-  --alpha-1: 33, 43, 57, .8;
-  --alpha-2: 143, 163, 184, .12;
-  --alpha-3: 27, 36, 48, .95;
+  --sh-activo-fondo: 18 48 42;
+  --sh-activo-borde: 24 82 65;
+  --sh-activo-texto: 110 231 183;
+  --sh-activo-icono: 52 211 153;
+  --sh-pastilla: 52 211 153;
+  --sh-pastilla-texto: 15 18 23;
+  --sh-sombra: 0 1px 2px rgb(0 0 0 / .25);
 
-  --slate-1: 18 24 32;
-  --slate-2: 22 29 39;
-  --slate-3: 27 36 48;
-  --slate-4: 33 43 57;
-  --slate-5: 39 50 65;
-  --slate-6: 46 59 77;
-  --slate-7: 58 74 95;
-  --slate-8: 75 94 119;
-  --slate-9: 100 120 143;
-  --slate-10: 115 137 161;
-  --slate-11: 143 163 184;     /* secundario */
-  --slate-12: 230 236 242;     /* texto */
+  --background-color: 15 18 23;
+  --surface-1: 15 18 23;       /* el lienzo */
+  --surface-2: 24 27 35;
+  --surface-active: 42 48 61;
+  --solid-1: 24 27 35;
+  --solid-2: 32 37 48;
+  --solid-3: 42 48 61;
+  --solid-active: 42 48 61;
+  --card-color: 24 27 35;
+  --button-color: 32 37 48;
+  --label-background: 32 37 48;
+  --border-weak: 38 44 55;
+  --border-strong: 59 68 86;
+  --border-container: 46 53 68;
+  --alpha-1: 46, 53, 68, .5;
+  --alpha-2: 148, 163, 184, .12;
+  --alpha-3: 24, 27, 35, .97;
 
-  --blue-1: 15 23 20;
-  --blue-2: 18 30 25;
-  --blue-3: 22 44 35;
-  --blue-4: 26 56 44;
-  --blue-5: 31 68 53;
-  --blue-6: 38 82 63;
-  --blue-7: 48 101 78;
-  --blue-8: 62 128 99;
+  --slate-1: 15 18 23;
+  --slate-2: 22 25 32;
+  --slate-3: 32 37 48;
+  --slate-4: 38 44 55;
+  --slate-5: 46 53 68;
+  --slate-6: 53 61 77;
+  --slate-7: 59 68 86;
+  --slate-8: 78 90 111;
+  --slate-9: 107 121 144;
+  --slate-10: 129 144 167;
+  --slate-11: 163 177 196;
+  --slate-12: 243 244 246;
+
+  --blue-1: 14 23 22;
+  --blue-2: 15 30 27;
+  --blue-3: 18 48 42;
+  --blue-4: 20 60 50;
+  --blue-5: 22 71 58;
+  --blue-6: 24 82 65;
+  --blue-7: 28 106 82;
+  --blue-8: 34 145 108;
   --blue-9: var(--sh-marca);
-  --blue-10: 150 210 180;
-  --blue-11: 128 199 164;
-  --blue-12: 210 238 224;
+  --blue-10: 110 231 183;
+  --blue-11: 52 211 153;
+  --blue-12: 209 250 229;
 
-  --text-blue: 210 238 224;
-  --solid-blue: 26 52 44;      /* burbujas de quien atiende */
-  --solid-blue-2: 22 29 39;
-  --border-blue: 128, 199, 164, .45;
-  --border-blue-strong: 210 238 224;
+  --text-blue: 209 250 229;
+  --solid-blue: 20 56 47;      /* burbujas de quien atiende */
+  --solid-blue-2: 22 25 32;
+  --border-blue: 52, 211, 153, .45;
+  --border-blue-strong: 209 250 229;
 
-  /* Éxito (#4CC38A) */
-  --teal-1: 15 26 22;
-  --teal-2: 17 33 27;
-  --teal-3: 20 50 38;
-  --teal-4: 23 63 47;
-  --teal-5: 28 77 57;
-  --teal-6: 35 94 70;
-  --teal-7: 45 117 87;
-  --teal-8: 58 148 109;
-  --teal-9: 76 195 138;
-  --teal-10: 98 206 155;
-  --teal-11: 76 195 138;
-  --teal-12: 200 240 220;
+  --teal-1: 14 23 22;
+  --teal-2: 15 30 27;
+  --teal-3: 18 48 42;
+  --teal-4: 20 60 50;
+  --teal-5: 22 71 58;
+  --teal-6: 24 82 65;
+  --teal-7: 28 106 82;
+  --teal-8: 34 145 108;
+  --teal-9: 52 211 153;
+  --teal-10: 110 231 183;
+  --teal-11: 52 211 153;
+  --teal-12: 209 250 229;
 
   --sh-wa-fondo: 11 20 26;
   --sh-wa-burbuja: 0 92 75;
@@ -180,31 +199,184 @@ body:not(.dark) #app aside {
   --sh-wa-enlace: 83 189 235;
 }
 
-/* Sobre los verdes claros del modo oscuro (marca y éxito) la letra va oscura, como en el Nocturno Sereno: Chatwoot la deja blanca en sus
-   botones y en el contador de no leídos, y el blanco sobre esos verdes no se lee (2,2:1; con letra oscura, 8:1) */
+.dark #app aside {
+  --background-color: 22 25 32;
+}
+
+/* Sobre los verdes claros del modo oscuro (marca y éxito) la letra va oscura, porque Chatwoot la deja blanca en sus botones y en el
+   contador de no leídos, y el blanco sobre esos verdes no se lee (1,9:1; con letra oscura, 9,7:1) */
 .dark .bg-n-brand.text-white,
 .dark .bg-n-blue-9.text-white,
 .dark .bg-n-teal-9.text-white {
-  color: rgb(18 24 32);
+  color: rgb(15 18 23);
 }
 
 
 /* 4. Identidad --------------------------------------------------------------------------------------------------------------------------- */
 
-/* Franja verde y dorada arriba de toda la pantalla (encima del contenido, debajo de las ventanas de Chatwoot) */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 40;
-  height: 3px;
-  background: linear-gradient(90deg, rgb(var(--sh-verde)), rgb(var(--sh-oro)), rgb(var(--sh-verde)));
-  pointer-events: none;
+/* La letra del ERP. La trae vueapp.html.erb de Google Fonts. Mientras carga (o si no carga) se usa Arial ensanchada al ancho de Poppins, para
+   que nada se corra: Chatwoot mide algunos botones una sola vez (Responder / Nota privada). Es el único !important de esta hoja: Chatwoot
+   fija su letra con !important en html y body. El código sigue en su letra de ancho fijo. */
+@font-face {
+  font-family: "Poppins respaldo";
+  src: local("Arial");
+  size-adjust: 112%;
 }
 
-/* Elemento activo de la barra lateral: una línea de oro a la izquierda, el acento del logo */
-#app aside a.active {
-  box-shadow: inset 3px 0 0 rgb(var(--sh-oro));
+:root {
+  --sh-letra: Poppins, "Poppins respaldo", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+
+html,
+body,
+.font-inter,
+.font-interDisplay {
+  font-family: var(--sh-letra) !important;
+}
+
+button,
+input,
+optgroup,
+select,
+textarea,
+.text-body-main,
+.text-body-para,
+.text-button,
+.text-heading-1,
+.text-heading-2,
+.text-heading-3,
+.text-label,
+.text-label-small {
+  font-family: var(--sh-letra);
+}
+
+body {
+  letter-spacing: -.015em;     /* Poppins es más ancha que la letra de Chatwoot: así caben los mismos textos */
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Barra lateral del ERP: letra de 13 px seminegrita, íconos grises y, en lo activo, pastilla esmeralda con borde */
+#app aside nav a,
+#app aside nav a > div {
+  font-size: .8125rem;
+  font-weight: 600;
+}
+
+#app aside nav a .text-body-main,
+#app aside nav a > .text-sm {
+  font-size: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+
+#app aside nav a {
+  border-radius: .75rem;
+}
+
+#app aside nav a [class*="i-lucide-"].size-4 {
+  color: rgb(var(--slate-10));
+}
+
+#app aside nav a.active,
+#app aside nav a.bg-n-alpha-2 {
+  background-color: rgb(var(--sh-activo-fondo));
+  color: rgb(var(--sh-activo-texto));
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1px rgb(var(--sh-activo-borde)), var(--sh-sombra);
+}
+
+#app aside nav a.active [class*="i-lucide-"].size-4,
+#app aside nav a.bg-n-alpha-2 [class*="i-lucide-"].size-4 {
+  color: rgb(var(--sh-activo-icono));
+}
+
+/* Equipos, Canales, Etiquetas: rótulos en versalitas, como «Herramientas de trabajo» */
+#app aside nav button[aria-expanded] .text-sm {
+  font-size: .6875rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+/* El ERP no dibuja las líneas de árbol del menú */
+#app aside nav .child-item::before,
+#app aside nav .child-item::after,
+#app aside nav button[aria-expanded]::before,
+#app aside nav button[aria-expanded]::after,
+#app aside nav ul.reset-base::before {
+  display: none;
+}
+
+/* Contadores del menú: ámbar, como las notificaciones del ERP */
+#app aside nav a .rounded-full.bg-n-slate-4 {
+  background-color: rgb(254 243 199);
+  color: rgb(146 64 14);
+  font-weight: 700;
+}
+
+/* Esquinas más redondas: controles 12 px y tarjetas 16 px. No se tocan las burbujas (su punta) ni los botones partidos. */
+.rounded-lg:not(.ltr\:rounded-r-none, .ltr\:rounded-l-none) {
+  border-radius: .75rem;
+}
+
+.rounded-xl:not(.ltr\:rounded-bl-sm, .ltr\:rounded-br-sm) {
+  border-radius: 1rem;
+}
+
+/* La tarjeta de ingreso (redonda desde 640 px) */
+@media (min-width: 640px) {
+  .sm\:rounded-lg {
+    border-radius: 1.25rem;
+  }
+}
+
+.ltr\:rounded-r-none.rounded-lg {
+  border-radius: .75rem 0 0 .75rem;
+}
+
+.ltr\:rounded-l-none.rounded-lg {
+  border-radius: 0 .75rem .75rem 0;
+}
+
+/* Fotos e iniciales redondas */
+[role="img"].rounded-lg,
+[role="img"].rounded-xl,
+.group\/avatar [role="img"] {
+  border-radius: 999px;
+}
+
+/* El punto de «en línea», en el esmeralda vivo del ERP */
+.group\/avatar .bg-n-teal-10 {
+  background-color: rgb(16 185 129);
+}
+
+/* Botones principales y títulos con el peso del ERP */
+button.bg-n-brand,
+a.bg-n-brand {
+  font-weight: 600;
+}
+
+#app h1,
+.text-heading-1,
+.text-heading-2,
+header > .max-w-5xl .text-xl {
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+/* Etiquetas en pastilla */
+#app .label.small,
+#app .label.smooth {
+  border-radius: 999px;
+}
+
+#app .label .label-color-dot {
+  border-radius: 999px;
+}
+
+/* Barras de desplazamiento delgadas */
+#app * {
+  scrollbar-color: rgb(var(--slate-7)) transparent;
 }
 
 ::selection {
@@ -214,15 +386,191 @@ body::before {
 
 /* 5. Piezas de Chatwoot (no son nuestras: no se les pueden poner clases) ------------------------------------------------------------------ */
 
-/* Logo del bufete en la barra lateral: Chatwoot lo muestra de 16 px; a 28 px se reconoce */
+/* 5.0 El menú lateral, con las medidas del ERP (ErpLayout.jsx). Abierto se reconoce porque trae el nombre de la cuenta
+       (#sidebar-account-switcher); contraído, por no traerlo. */
+
+/* Más ancho, para que los nombres se lean completos. En pantallas medianas manda el ancho de Chatwoot, para no quitarle sitio al chat */
+#app aside:has(#sidebar-account-switcher) {
+  min-width: min(17rem, 85vw);
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  #app aside:has(#sidebar-account-switcher) {
+    min-width: 0;
+  }
+}
+
+/* Encabezado: logo, nombre y botón de tema en una franja de 64 px con línea abajo; luego el buscador */
+#app aside:has(#sidebar-account-switcher) > section:first-of-type {
+  gap: .75rem;
+  margin-block: 0 .75rem;
+}
+
+#app aside:has(#sidebar-account-switcher) > section:first-of-type > div:first-child {
+  height: 4rem;
+  padding-inline: 1rem .75rem;
+  border-bottom: 1px solid rgb(var(--border-weak));
+}
+
+#app aside:has(#sidebar-account-switcher) > section:first-of-type > div:last-child {
+  padding-inline: .75rem;
+}
+
 #app aside div:has(> img[src^="/brand-assets/logo"]) {
   width: 2rem;
   height: 2rem;
 }
 
 #app aside img[src^="/brand-assets/logo"] {
-  width: 1.75rem;
-  height: 1.75rem;
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  border: 1px solid rgb(var(--border-container));
+  border-radius: .75rem;
+  background: #fff;
+  object-fit: cover;
+}
+
+#app aside > section:first-of-type .w-px.h-3 {
+  display: none;
+}
+
+#sidebar-account-switcher .text-sm {
+  font-size: .9375rem;
+  font-weight: 700;
+  letter-spacing: -.025em;
+}
+
+#app aside > section:first-of-type a[href$="/search"] {
+  height: 2.25rem;
+  background-color: rgb(var(--slate-2));
+  font-size: .75rem;
+  font-weight: 500;
+}
+
+#app aside:has(#sidebar-account-switcher) > section:first-of-type a[href$="/search"] {
+  padding-inline: .75rem;
+}
+
+/* El atajo (⌘ K), como la teclita del ERP; solo con el menú ancho, donde cabe */
+@media (min-width: 1280px) {
+  #app aside > section:first-of-type a[href$="/search"] > .tracking-wide {
+    display: inline;
+    white-space: nowrap;
+    padding: .0625rem .375rem;
+    border: 1px solid rgb(var(--border-container));
+    border-radius: .25rem;
+    background: rgb(var(--solid-1));
+    font-size: .625rem;
+    font-weight: 700;
+  }
+}
+
+#app aside > section:first-of-type button.\!h-7 {
+  width: 2.25rem;
+  height: 2.25rem !important;  /* Chatwoot fija el alto de este botón con !important */
+}
+
+/* Opciones del menú: filas de 40 px, y las de adentro de 36 px alineadas bajo su título */
+#app aside:has(#sidebar-account-switcher) nav {
+  padding-inline: .75rem;
+}
+
+#app aside:has(#sidebar-account-switcher) nav > ul::before {
+  content: "Menú principal";
+  padding: .25rem .625rem;
+  color: rgb(var(--slate-10));
+  font-size: .625rem;
+  font-weight: 700;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+}
+
+#app aside:has(#sidebar-account-switcher) nav > ul > li > a {
+  height: 2.5rem;
+  padding-inline: .75rem;
+  gap: .625rem;
+}
+
+#app aside nav .child-item > a {
+  height: 2.25rem;
+}
+
+#app aside nav a:not(.active, .bg-n-alpha-2):hover {
+  background: rgb(var(--slate-2));
+  color: rgb(var(--slate-12));
+}
+
+.dark #app aside nav a:not(.active, .bg-n-alpha-2):hover {
+  background: rgb(var(--slate-3));
+}
+
+/* Equipos, Canales, Etiquetas: rótulo sin ícono y con una línea que separa cada grupo, como «Herramientas de trabajo» */
+#app aside nav button[aria-expanded] .size-4 {
+  display: none;
+}
+
+#app aside nav li:has(> div > button[aria-expanded]) {
+  margin-top: .375rem;
+  padding-top: .25rem;
+  border-top: 1px solid rgb(var(--border-weak));
+}
+
+#app aside nav li > div:has(> button[aria-expanded]),
+#app aside nav ul.reset-base {
+  margin-inline-start: .75rem;
+}
+
+/* Contraído: el logo arriba y el botón de tema debajo; uno al lado del otro no cabían y el logo desaparecía */
+#app aside:not(:has(#sidebar-account-switcher)) > section:first-of-type > div:first-child {
+  flex-direction: column;
+}
+
+#app aside:not(:has(#sidebar-account-switcher)) > section:first-of-type {
+  gap: .5rem;
+  margin-bottom: 1rem;
+}
+
+/* Lista de conversaciones y cabecera de la conversación: blancas, sobre el lienzo #F8FAF9 */
+.conversations-list-wrap,
+.conversation-details-wrap > div:first-child {
+  background-color: rgb(var(--solid-1));
+}
+
+/* La conversación abierta: esmeralda suave con una línea en el verde del bufete */
+.conversations-list-wrap .conversation.active {
+  background-color: rgb(var(--sh-activo-fondo));
+  box-shadow: inset 3px 0 0 rgb(var(--sh-marca));
+}
+
+/* Mías, Sin asignar, Todos: las pastillas de «Resumen, Pendientes de Hoy…» del ERP en vez de la línea de abajo */
+.conversations-list-wrap ul li > a.select-none {
+  gap: .125rem;
+  padding: .25rem .625rem;
+  border-radius: 999px;
+  font-size: .75rem;
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px rgb(var(--border-container));
+}
+
+.conversations-list-wrap ul li:has(> a.select-none) {
+  margin-inline: 0 .375rem;
+}
+
+.conversations-list-wrap ul li > a.select-none::after {
+  display: none;
+}
+
+.conversations-list-wrap ul li > a.select-none.text-n-blue-11 {
+  background-color: rgb(var(--sh-pastilla));
+  color: rgb(var(--sh-pastilla-texto));
+  box-shadow: none;
+}
+
+/* Caja de respuesta: tarjeta con borde y sombra leve */
+.reply-box {
+  border-radius: 1.25rem;
+  box-shadow: var(--sh-sombra);
 }
 
 /* El aviso de las 24 horas tiene alto fijo y en el celular corta su propio texto: con alto automático caben el texto y el botón */
