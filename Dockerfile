@@ -32,6 +32,7 @@ RUN set -e; \
       [ -f "$f" ] && cp /app/custom_storage/sinhuellas_logo.png "$f" || true; \
     done; \
     cp /app/custom_storage/custom.css /app/public/custom.css; \
+    cp /app/custom_storage/sw.js /app/public/sw.js; \
     cp /app/custom_storage/vueapp.html.erb /app/app/views/layouts/vueapp.html.erb; \
     mkdir -p /app/app/controllers/concerns; \
     cp /app/custom_storage/instagram_concern.rb /app/app/controllers/concerns/instagram_concern.rb; \

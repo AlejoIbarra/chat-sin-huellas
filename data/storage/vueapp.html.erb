@@ -377,6 +377,190 @@
         setInterval(revisar, 600);
       })();
     </script>
+    <!-- sh:avisos -->
+    <script>
+      // Avisos de mensajes nuevos de los clientes: sonido (el mismo del chat interno del ERP: src/utils/notificationSound.js), aviso del
+      // navegador con el nombre y el mensaje, y número en el ícono de la aplicación instalada. Con el chat cerrado avisa sw.js.
+      //   - Avisa de todo mensaje de un cliente, lo atienda o no el asistente; no del chat que la persona está mirando.
+      //   - La campana, junto al buscador, los apaga o enciende en ese navegador. El permiso solo se puede pedir con un clic.
+      (function() {
+        const vue = () => document.getElementById('app')?.__vue_app__?.config.globalProperties;
+        const guardar = (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch { /* navegación privada */ } };
+        const leer = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+        const permiso = () => (typeof Notification === 'undefined' ? 'no' : Notification.permission);
+        const apagados = () => leer('sh-avisos') === 'no';
+        const mirando = () => !document.hidden && document.hasFocus();
+        const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const registro = async () => { try { return await navigator.serviceWorker?.getRegistration(); } catch { return undefined; } };
+
+        // Sonido
+        let audio = null;
+        let ultimo = 0;
+        function abrirAudio() {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          audio = audio || new Ctx();
+          return audio;
+        }
+        // El navegador no deja sonar hasta el primer clic o tecla
+        const despertar = () => { try { if (abrirAudio()?.state !== 'running') audio?.resume().catch(() => {}); } catch { /* sin audio */ } };
+        for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, despertar, { capture: true, passive: true });
+        async function sonar() {
+          const pedido = Date.now();
+          if (pedido - ultimo < 1500) return; // varios seguidos: un solo timbre
+          ultimo = pedido;
+          try {
+            const ctx = abrirAudio();
+            if (!ctx) return;
+            if (ctx.state !== 'running') await ctx.resume();
+            if (Date.now() - pedido > 1500) return; // esperó hasta el primer clic: ya no viene al caso
+            const ahora = ctx.currentTime;
+            [880, 1174.66].forEach((tono, i) => {
+              const inicio = ahora + i * 0.11;
+              const osc = ctx.createOscillator();
+              const vol = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(tono, inicio);
+              vol.gain.setValueAtTime(0.001, inicio);
+              vol.gain.exponentialRampToValueAtTime(0.14, inicio + 0.02);
+              vol.gain.exponentialRampToValueAtTime(0.001, inicio + 0.24);
+              osc.connect(vol);
+              vol.connect(ctx.destination);
+              osc.start(inicio);
+              osc.stop(inicio + 0.25);
+            });
+          } catch { /* sin audio */ }
+        }
+        // Quien ya tenía encendida la alerta de Chatwoot (Perfil) oiría las dos: la suya espera un instante y cede si sonó esta
+        const tocar = HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play = function(...args) {
+          if (!String(this.src).includes('/audio/dashboard/')) return tocar.apply(this, args);
+          return new Promise((listo, error) => { setTimeout(() => (Date.now() - ultimo < 1000 ? listo() : tocar.apply(this, args).then(listo, error)), 60); });
+        };
+
+        // Aviso del navegador y número en el ícono
+        const ADJUNTO = { image: '📷 Foto', audio: '🎤 Nota de voz', video: '🎥 Video', file: '📄 Documento', location: '📍 Ubicación', contact: '👤 Contacto' };
+        async function mostrar(m) {
+          if (permiso() !== 'granted') return;
+          const canal = vue()?.$store.getters['inboxes/getInbox']?.(m.inbox_id)?.name;
+          const titulo = [m.sender?.name || 'Cliente', canal].filter(Boolean).join(' · ');
+          const url = `${location.origin}/app/accounts/${m.account_id}/conversations/${m.conversation_id}`;
+          const datos = {
+            body: (m.content || ADJUNTO[m.attachments?.[0]?.file_type] || 'Mensaje nuevo').slice(0, 200),
+            tag: `sh-chat-${m.conversation_id}`, renotify: true, icon: '/brand-assets/logo.png',
+            silent: audio?.state === 'running', // si ya sonó el timbre, que no suene también el del sistema
+            data: { url, pagina: Date.now() },
+          };
+          const reg = await registro();
+          if (reg?.active) { // en Android solo se puede por aquí
+            await reg.showNotification(titulo, datos);
+            await navigator.setAppBadge?.(Math.max((await reg.getNotifications()).length, 1));
+            return;
+          }
+          const aviso = new Notification(titulo, datos);
+          aviso.onclick = () => { window.focus(); abrir(url); aviso.close(); };
+          await navigator.setAppBadge?.();
+        }
+        const abrir = (url) => vue()?.$router.push(new URL(url).pathname);
+        navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.shAbrir) abrir(e.data.shAbrir); });
+        // Al volver al chat, los avisos ya cumplieron
+        async function limpiar() {
+          if (!mirando()) return;
+          try {
+            await navigator.clearAppBadge?.();
+            for (const n of await (await registro())?.getNotifications() || []) n.close();
+          } catch { /* sin soporte */ }
+        }
+        window.addEventListener('focus', limpiar);
+        document.addEventListener('visibilitychange', limpiar);
+
+        const vistos = new Set();
+        function llego(m) {
+          if (!m || m.message_type !== 0 || m.private || apagados() || vistos.has(m.id)) return;
+          vistos.add(m.id);
+          const { getters } = vue().$store;
+          if (getters.getConversationById?.(m.conversation_id)?.muted) return;
+          if (mirando() && getters.getSelectedChat?.id === m.conversation_id) return;
+          sonar();
+          if (!mirando()) mostrar(m).catch((e) => console.warn('Avisos:', e));
+        }
+
+        // Con el chat cerrado: se anota este navegador en Chatwoot y se encienden sus avisos para esta persona (Perfil → Notificaciones)
+        const PUSH = ['conversation_creation', 'conversation_assignment', 'assigned_conversation_new_message', 'participating_conversation_new_message', 'conversation_mention'].map((t) => `push_${t}`);
+        async function suscribir() {
+          const llave = window.chatwootConfig?.vapidPublicKey;
+          if (!llave || !('PushManager' in window)) return;
+          await navigator.serviceWorker.register('/sw.js');
+          const reg = await navigator.serviceWorker.ready;
+          const sus = (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: llave })).toJSON();
+          await window.axios.post('/api/v1/notification_subscriptions', { subscription_type: 'browser_push', subscription_attributes: { endpoint: sus.endpoint, p256dh: sus.keys.p256dh, auth: sus.keys.auth } });
+          const { $store } = vue();
+          await $store.dispatch('userNotificationSettings/get');
+          const correo = $store.getters['userNotificationSettings/getSelectedEmailFlags'];
+          const push = $store.getters['userNotificationSettings/getSelectedPushFlags'];
+          if (!correo || !push || PUSH.every((p) => push.includes(p))) return;
+          await $store.dispatch('userNotificationSettings/update', { selectedEmailFlags: correo, selectedPushFlags: [...new Set([...push, ...PUSH])] });
+        }
+        async function activar() {
+          guardar('sh-avisos', null);
+          guardar('sh-avisos-luego', null);
+          despertar();
+          if (permiso() === 'default') await Notification.requestPermission();
+          pintar(true);
+          if (permiso() === 'granted') { sonar(); await suscribir().catch((e) => console.warn('Avisos con el chat cerrado:', e)); }
+        }
+        async function apagar() {
+          guardar('sh-avisos', 'no');
+          pintar();
+          try { await (await (await registro())?.pushManager?.getSubscription())?.unsubscribe(); } catch { /* sin soporte */ }
+        }
+
+        // La campana y la franja que pide el permiso. Las pone la vista de WhatsApp en la lista de chats
+        const TRAZO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>';
+        const campana = document.createElement('button');
+        campana.type = 'button';
+        campana.className = 'sh-campana';
+        const franja = document.createElement('div');
+        franja.className = 'sh-avisos';
+        franja.setAttribute('role', 'status');
+        campana.addEventListener('click', () => (apagados() || permiso() === 'default' ? activar() : apagar()));
+        function pintar(pedido) {
+          const si = !apagados();
+          campana.innerHTML = `${TRAZO}${si ? '' : '<path d="M3 3l18 18"/>'}</svg>`;
+          campana.title = !si ? 'Encender los avisos de mensajes nuevos' : permiso() === 'granted' ? 'Avisos encendidos. Tocar para apagarlos' : permiso() === 'default' ? 'Suena, pero falta activar los avisos del navegador' : 'Solo suena. Tocar para apagarlo';
+          campana.setAttribute('aria-label', 'Avisos de mensajes nuevos');
+          campana.setAttribute('aria-pressed', String(si));
+          let texto = '';
+          let accion = false;
+          if (permiso() === 'default') { texto = 'Avisar con sonido cuando escriba un cliente'; accion = true; }
+          else if (permiso() === 'denied') texto = 'El navegador tiene bloqueados los avisos: se permiten en el ícono junto a la dirección, en «Notificaciones». Mientras tanto, solo suena.';
+          else if (permiso() === 'no') texto = iphone ? 'Para recibir avisos en el iPhone: Compartir → «Agregar a inicio», y abrir el chat desde ese ícono.' : 'Este navegador no muestra avisos: solo suena.';
+          franja.hidden = !texto || (!pedido && (apagados() || Boolean(leer('sh-avisos-luego')) || (permiso() === 'no' && !iphone)));
+          franja.replaceChildren();
+          if (franja.hidden) return;
+          const p = document.createElement('p');
+          p.textContent = texto;
+          franja.append(p);
+          const agregar = (nombre, clase, etiqueta, hacer) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = nombre; b.className = clase; b.setAttribute('aria-label', etiqueta); b.addEventListener('click', hacer); franja.append(b); };
+          if (accion) agregar('Activar', 'sh-avisos-si', 'Activar los avisos', activar);
+          agregar('✕', 'sh-avisos-no', 'Cerrar', () => { guardar('sh-avisos-luego', 'si'); franja.hidden = true; });
+        }
+        window.shAvisos = (caja) => {
+          if (campana.parentElement === caja) return;
+          pintar();
+          caja.append(campana, franja);
+        };
+
+        const espera = setInterval(() => {
+          const store = vue()?.$store;
+          if (!store) return;
+          clearInterval(espera);
+          store.subscribeAction(({ type, payload }) => { if (type === 'addMessage') { try { llego(payload); } catch (e) { console.warn('Avisos:', e); } } });
+          limpiar();
+        }, 300);
+      })();
+    </script>
+    <!-- /sh:avisos -->
     <!-- sh:vista-whatsapp -->
     <%# custom.css llega un instante después al abrir: sin esto, el menú guardado alcanzaba a verse %>
     <style>@media (min-width: 768px) { html:not(.sh-menu-abierto) #app aside:has(> nav) { position: fixed; visibility: hidden; } }</style>
@@ -484,6 +668,7 @@
             b.addEventListener('click', () => vue().$router.push({ name: 'search' }));
             caja.appendChild(b); // al final, para no estorbarle a Vue; custom.css lo sube
           }
+          window.shAvisos?.(caja); // la campana de los avisos (sh:avisos)
           const lista = componente('lista', (c) => c.props && 'conversationList' in c.props);
           const tarjetas = [];
           if (lista) buscar(lista.subTree, (c) => c.props && 'chat' in c.props && 'isActiveChat' in c.props, tarjetas);

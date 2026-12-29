@@ -802,7 +802,7 @@ header > .max-w-5xl.justify-between.py-6 > .flex-shrink-0 {
   align-items: center;
   gap: .625rem;
   height: 2.25rem;
-  margin: 0 .75rem .75rem;
+  margin: 0 3.5rem .75rem .75rem;
   padding: 0 .875rem;
   border: 0;
   border-radius: 999px;
@@ -814,6 +814,75 @@ header > .max-w-5xl.justify-between.py-6 > .flex-shrink-0 {
 
 .conversations-list-wrap > .sh-buscar:focus-visible {
   outline: 2px solid rgb(var(--sh-marca));
+}
+
+/* La campana de los avisos, en la misma fila del buscador, y la franja que pide el permiso */
+.conversations-list-wrap > .sh-campana {
+  order: -2;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  align-self: flex-end;
+  width: 2.25rem;
+  height: 2.25rem;
+  margin: -3rem .75rem .75rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(var(--slate-10));
+  cursor: pointer;
+}
+
+.conversations-list-wrap > .sh-campana:hover {
+  background: rgb(var(--slate-3));
+}
+
+.conversations-list-wrap > .sh-campana[aria-pressed="true"] {
+  color: rgb(var(--sh-activo-icono));
+}
+
+.conversations-list-wrap > .sh-campana:focus-visible,
+.sh-avisos > button:focus-visible {
+  outline: 2px solid rgb(var(--sh-marca));
+}
+
+.conversations-list-wrap > .sh-avisos:not([hidden]) {
+  order: -2;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: .5rem;
+  margin: 0 .75rem .75rem;
+  padding: .5rem .5rem .5rem .875rem;
+  border-radius: .75rem;
+  background: rgb(var(--sh-activo-fondo));
+  color: rgb(var(--sh-activo-texto));
+  font-size: .8125rem;
+  line-height: 1.125rem;
+}
+
+.sh-avisos > p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.sh-avisos > button {
+  flex-shrink: 0;
+  height: 2rem;
+  padding: 0 .75rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sh-avisos > .sh-avisos-si {
+  background: rgb(var(--sh-verde));
+  color: #fff;
+  font-weight: 600;
 }
 
 .conversations-list-wrap > .h-10 {
