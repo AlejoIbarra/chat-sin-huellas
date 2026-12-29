@@ -8,6 +8,7 @@
 #
 # Corre al construir la imagen (Dockerfile) y al arrancar en desarrollo (docker-compose.yaml); correrlo dos veces no cambia nada.
 # No toca el color cuando va dentro del nombre de una clase («.bg-\[\#2781F6\]»): eso rompería la regla completa.
+# También cambia el nombre «Chatwoot» por «Chat Sin Huellas» donde está escrito en archivos del servidor (ver el final).
 #   sh marca.sh [carpeta=/app/public/vite/assets]
 set -e
 MARCA='var(--sh-marca, 22 63 48)'
@@ -22,3 +23,12 @@ for f in "${1:-/app/public/vite/assets}"/*.css; do
     -e "s/39 129 246/${MARCA}/g" \
     "$f"
 done
+
+# El nombre: la aplicación instalada en el celular o el computador (manifest.json), los correos y los textos en español del servidor. Lo
+# demás se cambia en vueapp.html.erb (pantalla) y en i18n_default.rb (configuración).
+APP="${2:-/app}"
+for f in "$APP/public/manifest.json" "$APP/config/locales/es.yml" $(find "$APP/app/views/mailers" "$APP/app/views/layouts/mailer" -name '*.liquid' 2>/dev/null); do
+  [ -f "$f" ] || continue
+  sed -i -e 's/Chatwoot/Chat Sin Huellas/g' "$f"
+done
+if [ -f "$APP/public/manifest.json" ]; then sed -i -e 's/#2781F6/#163F30/g' "$APP/public/manifest.json"; fi

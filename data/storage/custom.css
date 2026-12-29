@@ -703,6 +703,298 @@ header > .max-w-5xl.justify-between.py-6 > .flex-shrink-0 {
 }
 
 
+/* 5.2 La bandeja como WhatsApp (el código que la acompaña está al final de vueapp.html.erb). El dato que Chatwoot no muestra (la hora, el
+       nombre en «Mi bandeja de entrada») llega en data-sh-*; sin él, se ve lo de Chatwoot. */
+
+/* Menú lateral guardado: sale por encima al tocar el botón. En el celular Chatwoot ya lo hace con el suyo */
+#sh-menu,
+#sh-menu-fondo {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  body:has(#app aside > nav) #sh-menu {
+    position: fixed;
+    top: .5rem;
+    left: .5rem;
+    z-index: 30;
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgb(var(--slate-11));
+    cursor: pointer;
+  }
+
+  #sh-menu:hover {
+    background: rgb(var(--slate-4));
+    color: rgb(var(--slate-12));
+  }
+
+  #sh-menu:focus-visible {
+    outline: 2px solid rgb(var(--sh-marca));
+  }
+
+  .sh-menu-abierto #sh-menu-fondo {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    display: block;
+    background: rgb(0 0 0 / .35);
+  }
+
+  #app aside:has(> nav) {
+    position: fixed;
+    inset-block: 0;
+    z-index: 46;
+    width: 17rem !important;   /* Chatwoot pone el ancho en el elemento */
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform .2s ease-out, visibility 0s .2s;
+  }
+
+  .sh-menu-abierto #app aside:has(> nav) {
+    visibility: visible;
+    transform: none;
+    transition: transform .2s ease-out;
+    box-shadow: 0 25px 50px -12px rgb(0 0 0 / .35);
+  }
+
+  #app aside:has(> nav) > .cursor-col-resize {
+    display: none;
+  }
+
+  /* El sitio del botón: en los chats, junto al título de la lista; en lo demás, una franja a la izquierda */
+  .conversations-list-wrap > .h-\[3\.25rem\] {
+    padding-inline-start: 3.25rem;
+  }
+
+  #app main:not(:has(.conversations-list-wrap:not(.hidden))) {
+    padding-inline-start: 3.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app aside:has(> nav) {
+    transition: none;
+  }
+}
+
+/* La lista: buscador, pestañas con «Todos» de primera, y tarjetas */
+@media (min-width: 1024px) {
+  .conversations-list-wrap:not(.basis-full) {
+    width: 25rem;
+  }
+}
+
+.conversations-list-wrap > .h-\[3\.25rem\] {
+  order: -3;
+}
+
+.conversations-list-wrap > .sh-buscar {
+  order: -2;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: .625rem;
+  height: 2.25rem;
+  margin: 0 .75rem .75rem;
+  padding: 0 .875rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(var(--slate-3));
+  color: rgb(var(--slate-10));
+  font-size: .8125rem;
+  cursor: pointer;
+}
+
+.conversations-list-wrap > .sh-buscar:focus-visible {
+  outline: 2px solid rgb(var(--sh-marca));
+}
+
+.conversations-list-wrap > .h-10 {
+  order: -1;
+}
+
+.conversations-list-wrap ul:has(> li > a.select-none) > li:last-child {
+  order: -1;
+}
+
+.conversations-list-wrap .conversation {
+  align-items: center;
+}
+
+/* La foto (o las iniciales), de 48 px */
+.conversations-list-wrap .conversation .group\/avatar {
+  margin-top: 0;
+}
+
+.conversations-list-wrap .conversation .group\/avatar,
+.conversations-list-wrap .conversation .group\/avatar [role="img"],
+.conversations-list-wrap .conversation .group\/avatar label {
+  width: 48px !important;      /* Chatwoot pone estas medidas en el elemento */
+  height: 48px !important;
+}
+
+.conversations-list-wrap .conversation .group\/avatar .select-none {
+  font-size: 18px !important;
+}
+
+/* Sin foto y con un nombre que es solo un emoji, Chatwoot dejaba el círculo vacío: va la silueta */
+.group\/avatar .select-none:empty::before {
+  content: "";
+  display: block;
+  width: 1.5em;
+  height: 1.5em;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='8' r='4.5'/%3E%3Cpath d='M3 21c0-4.5 4-7 9-7s9 2.5 9 7z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+/* El nombre en grande, el canal debajo y luego el último mensaje */
+.conversations-list-wrap .conversation > .border-line {
+  display: flex;
+  flex-direction: column;
+  padding-block: .625rem;
+  padding-inline-start: .25rem;
+}
+
+.conversations-list-wrap .conversation > .border-line > * {
+  flex: none;
+  order: 3;
+}
+
+.conversations-list-wrap .conversation .conversation--user {
+  order: 1;
+  padding-inline-end: 5.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+  text-transform: none;
+}
+
+.conversations-list-wrap .conversation > .border-line > div:has(+ .conversation--user) {
+  order: 2;
+  margin-inline-end: .5rem;
+}
+
+.conversations-list-wrap .conversation > .border-line > .mt-0\.5 {
+  order: 4;
+}
+
+/* La hora, arriba a la derecha, y el contador de no leídos debajo */
+.conversations-list-wrap .conversation .absolute.flex-col {
+  top: .75rem;
+}
+
+.conversations-list-wrap .conversation .absolute.flex-col > :nth-child(2) {
+  margin-top: 1.375rem;
+}
+
+.conversations-list-wrap .conversation > .border-line:has(> .absolute > :nth-child(2)) > .h-6 {
+  padding-inline-end: 1.75rem;
+}
+
+[data-sh-hora].text-xxs {
+  font-size: .75rem;
+}
+
+[data-sh-hora].text-xxs > span {
+  display: none;
+}
+
+[data-sh-hora].text-xxs::before {
+  content: attr(data-sh-hora);
+}
+
+.conversations-list-wrap .conversation .absolute.flex-col:has(> :nth-child(2)) [data-sh-hora] {
+  color: rgb(var(--sh-activo-icono));
+  font-weight: 600;
+}
+
+/* La conversación: el fondo y los globos de WhatsApp. Las notas privadas siguen en ámbar, para no confundirlas con un mensaje */
+.conversation-panel {
+  background-color: rgb(var(--sh-wa-fondo));
+}
+
+.conversation-panel .left-bubble.bg-n-slate-4 {
+  background-color: rgb(var(--sh-wa-boton));
+}
+
+.conversation-panel .right-bubble.bg-n-solid-blue,
+.conversation-panel .right-bubble.bg-n-solid-iris {
+  background-color: rgb(var(--sh-wa-burbuja));
+}
+
+.conversation-panel .left-bubble,
+.conversation-panel .right-bubble {
+  box-shadow: 0 1px 1px rgb(11 20 26 / .13);
+}
+
+.conversation-panel .bg-n-alpha-1.rounded-lg {
+  background-color: rgb(var(--solid-1));
+}
+
+.conversation-details-wrap .min-w-0.ms-2 > .flex-row > .text-sm {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+/* «Mi bandeja de entrada»: la misma tarjeta, con el nombre y el canal */
+.inbox-card[data-sh-nombre] {
+  position: relative;
+  gap: 0;
+  padding: .625rem .75rem .5rem 4.25rem;
+}
+
+.inbox-card[data-sh-nombre]::before,
+.inbox-card[data-sh-nombre]::after {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inbox-card[data-sh-nombre]::before {
+  content: attr(data-sh-nombre);
+  order: 1;
+  color: rgb(var(--slate-12));
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.375rem;
+}
+
+.inbox-card[data-sh-nombre]::after {
+  content: attr(data-sh-canal);
+  order: 2;
+  color: rgb(var(--slate-11));
+  font-size: .75rem;
+}
+
+.inbox-card[data-sh-nombre] > * {
+  order: 3;
+}
+
+.inbox-card[data-sh-nombre] .group\/avatar {
+  position: absolute;
+  top: .625rem;
+  left: .75rem;
+  margin: 0;
+}
+
+.inbox-card[data-sh-nombre] .group\/avatar,
+.inbox-card[data-sh-nombre] .group\/avatar [role="img"] {
+  width: 48px !important;
+  height: 48px !important;
+}
+
+.inbox-card[data-sh-nombre] .group\/avatar .select-none {
+  font-size: 18px !important;
+}
+
+
 /* 6. Lo que el Tailwind compilado de Chatwoot no trae -------------------------------------------------------------------------------------- */
 
 /* 6.1 Ventana del lanzador (la crea vueapp.html.erb): pantalla completa en el celular, respetando la muesca del iPhone; centrada y con

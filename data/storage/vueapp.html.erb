@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html>
   <head>
-    <title>Chat sin huellas</title>
+    <title>Chat Sin Huellas</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, user-scalable=0"/>
     <% unless ChatwootApp.chatwoot_cloud? %>
       <meta name="robots" content="noindex">
     <% end %>
 
     <!-- Metadatos de marca y redes sociales (WhatsApp, Facebook, Telegram, etc.) -->
-    <meta name="description" content="Chat sin huellas - Plataforma de atención y mensajería multicanal de Sin Huellas.">
+    <meta name="description" content="Chat Sin Huellas - Plataforma de atención y mensajería multicanal de Sin Huellas.">
     <meta property="og:type" content="website">
-    <meta property="og:site_name" content="Chat sin huellas">
-    <meta property="og:title" content="Chat sin huellas">
-    <meta property="og:description" content="Chat sin huellas - Plataforma de atención y mensajería multicanal de Sin Huellas.">
+    <meta property="og:site_name" content="Chat Sin Huellas">
+    <meta property="og:title" content="Chat Sin Huellas">
+    <meta property="og:description" content="Chat Sin Huellas - Plataforma de atención y mensajería multicanal de Sin Huellas.">
     <meta property="og:image" content="https://chat.sinhuellas.co/brand-assets/logo.png">
     <meta property="og:image:secure_url" content="https://chat.sinhuellas.co/brand-assets/logo.png">
     <meta property="og:image:type" content="image/png">
@@ -20,8 +20,8 @@
     <meta property="og:image:height" content="1024">
     <meta property="og:url" content="https://chat.sinhuellas.co">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Chat sin huellas">
-    <meta name="twitter:description" content="Chat sin huellas - Plataforma de atención y mensajería multicanal de Sin Huellas.">
+    <meta name="twitter:title" content="Chat Sin Huellas">
+    <meta name="twitter:description" content="Chat Sin Huellas - Plataforma de atención y mensajería multicanal de Sin Huellas.">
     <meta name="twitter:image" content="https://chat.sinhuellas.co/brand-assets/logo.png">
 
     <% if @global_config['DISPLAY_MANIFEST'] %>
@@ -76,7 +76,8 @@
         inboxEventsEnabled: '<%= ENV['ENABLE_INBOX_EVENTS'].present? %>',
         selectedLocale: '<%= I18n.locale %>'
       }
-      window.globalConfig = <%= raw @global_config.merge("LOGO" => "#{@global_config["LOGO"]}?v=1", "LOGO_DARK" => "#{@global_config["LOGO_DARK"]}?v=1", "LOGO_THUMBNAIL" => "#{@global_config["LOGO_THUMBNAIL"]}?v=1").to_json %>
+      <%# INSTALLATION_NAME se deja como Chatwoot solo aquí: con otro nombre, Chatwoot esconde partes del menú y de Ajustes. En pantalla se lee «Chat Sin Huellas» (revisarTexto) %>
+      window.globalConfig = <%= raw @global_config.merge("INSTALLATION_NAME" => "Chatwoot", "LOGO" => "#{@global_config["LOGO"]}?v=1", "LOGO_DARK" => "#{@global_config["LOGO_DARK"]}?v=1", "LOGO_THUMBNAIL" => "#{@global_config["LOGO_THUMBNAIL"]}?v=1").to_json %>
       window.browserConfig = {
         browser_name: '<%= browser.name %>',
       }
@@ -141,15 +142,24 @@
 
         // Textos: el nombre del producto, el estado «Pendientes» (es donde atiende el bot) y las plantillas. Un observador revisa solo lo que
         // cambia (recorrer toda la página cada pocos milisegundos gasta batería en el celular).
+        const MARCA = 'Chat Sin Huellas';
+        // lo que escriben las personas (mensajes, respuestas, vistas previas) y los códigos para copiar no se tocan
+        const AJENO = '.prose, .prose-bubble, [contenteditable="true"], .conversations-list, .inbox-card, code, pre, script, style';
+        const CON_TEXTO = ['title', 'placeholder', 'aria-label', 'alt'];
+        function revisarAtributos(el) {
+          for (const a of CON_TEXTO) if (el.getAttribute(a)?.includes('Chatwoot') && !el.closest(AJENO)) el.setAttribute(a, el.getAttribute(a).replace(/\bChatwoot\b/g, MARCA));
+        }
         function revisarTexto(nodo) {
           const valor = nodo.nodeValue;
-          if (valor.includes('Iniciar sesión en Chatwoot')) nodo.nodeValue = valor.replace(/Iniciar sesión en Chatwoot/g, 'Iniciar sesión en Chat sin huellas');
+          if (valor.includes('Chatwoot') && !nodo.parentElement?.closest(AJENO)) nodo.nodeValue = valor.replace(/\bChatwoot\b/g, MARCA);
           if (valor.trim() === 'Pendientes') nodo.nodeValue = 'Bot atendiendo';
           // Chatwoot pone en mayúscula cada palabra de la etiqueta de estado («Bot Atendiendo»); normal-case (Tailwind de Chatwoot) lo deja tal cual
           if (nodo.nodeValue === 'Bot atendiendo') nodo.parentElement?.classList.add('normal-case');
           nombrarPlantilla(nodo);
         }
         function revisarArbol(raiz) {
+          revisarAtributos(raiz);
+          raiz.querySelectorAll(CON_TEXTO.map((a) => `[${a}*="Chatwoot"]`).join()).forEach(revisarAtributos);
           const recorrido = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
           for (let nodo = recorrido.nextNode(); nodo; nodo = recorrido.nextNode()) revisarTexto(nodo);
         }
@@ -163,7 +173,7 @@
           }).observe(document.body, { childList: true, subtree: true, characterData: true });
         }
         if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
-        setInterval(() => { if (document.title.includes('Chatwoot')) document.title = document.title.replace(/Chatwoot/g, 'Chat sin huellas'); }, 1000);
+        setInterval(() => { if (document.title.includes('Chatwoot')) document.title = document.title.replace(/Chatwoot/g, 'Chat Sin Huellas'); }, 1000);
       })();
 
       // Modo claro u oscuro. Chatwoot guarda la elección de cada persona en su navegador (color_scheme: light, dark o auto) y en «auto» copia
@@ -367,6 +377,165 @@
         setInterval(revisar, 600);
       })();
     </script>
+    <!-- sh:vista-whatsapp -->
+    <%# custom.css llega un instante después al abrir: sin esto, el menú guardado alcanzaba a verse %>
+    <style>@media (min-width: 768px) { html:not(.sh-menu-abierto) #app aside:has(> nav) { position: fixed; visibility: hidden; } }</style>
+    <script>
+      // La bandeja como WhatsApp, para todas las personas del equipo. Aquí va lo que la hoja de estilos no puede hacer; cómo se ve está en
+      // custom.css (5.2). Todo lee lo que Chatwoot ya tiene en la página: si una versión nueva cambia por dentro, se ve su bandeja de siempre.
+      //   1. Menú lateral guardado, con un botón fijo arriba a la izquierda para sacarlo (en el celular sigue el botón de Chatwoot)
+      //   2. Al entrar se ven todos los chats, del más reciente al más antiguo; quien quiera filtrar puede, hasta que vuelva a entrar
+      //   3. Hora como en WhatsApp (10:32, Ayer, 15/12/2026) y buscador encima de la lista
+      //   4. En «Mi bandeja de entrada», el nombre de la persona y su canal, que Chatwoot no muestra
+      (function() {
+        const html = document.documentElement;
+        const vue = () => document.getElementById('app')?.__vue_app__?.config.globalProperties;
+
+        // 1. Menú
+        const boton = document.createElement('button');
+        const fondo = document.createElement('div');
+        function menu(abierto) {
+          html.classList.toggle('sh-menu-abierto', abierto);
+          boton.setAttribute('aria-expanded', String(abierto));
+          if (!abierto) return;
+          // quien lo tenía contraído (solo íconos) lo recibe completo: es lo que hace Chatwoot con doble clic en su borde
+          const lateral = document.querySelector('#app aside:has(> nav)');
+          if (lateral && !lateral.querySelector('#sidebar-account-switcher')) lateral.querySelector(':scope > .cursor-col-resize')?.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        }
+        function crearMenu() {
+          boton.id = 'sh-menu';
+          boton.type = 'button';
+          boton.title = 'Menú';
+          boton.setAttribute('aria-label', 'Abrir el menú');
+          boton.setAttribute('aria-expanded', 'false');
+          boton.innerHTML = '<span class="i-lucide-menu size-5" aria-hidden="true"></span>';
+          boton.addEventListener('click', () => menu(true));
+          fondo.id = 'sh-menu-fondo';
+          fondo.addEventListener('click', () => menu(false));
+          document.body.append(boton, fondo);
+          document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && html.classList.contains('sh-menu-abierto')) { menu(false); boton.focus(); } });
+          // al elegir una opción se guarda; las que solo despliegan otras (Conversaciones, Ajustes…) lo dejan abierto
+          document.addEventListener('click', (e) => {
+            const enlace = e.target.closest?.('#app aside:has(> nav) a');
+            if (enlace && !enlace.parentElement.querySelector(':scope > ul')) menu(false);
+          }, true);
+        }
+
+        // 2. Todos los chats, el más reciente arriba. Se cambia en la sesión, antes de que Chatwoot arme la lista
+        function alEntrar(store) {
+          if (!store) return;
+          const vista = { conversations_filter_by: { status: 'all', order_by: 'last_activity_at_desc' }, conversation_display_type: window.innerWidth <= 768 ? 'expanded' : 'condensed', previously_used_conversation_display_type: 'condensed' };
+          const poner = () => { if (store.state.auth?.currentUser?.id) store.commit('SET_CURRENT_USER_UI_SETTINGS', { uiSettings: { ...vista } }); };
+          store.subscribe(({ type, payload }) => {
+            // Chatwoot vuelve a traer a la persona del servidor (al cambiar su estado, por ejemplo) con los filtros de otro día
+            if (type === 'SET_CURRENT_USER') poner();
+            // lo que la persona cambie con los botones de filtrar y ordenar manda
+            else if (type === 'SET_CURRENT_USER_UI_SETTINGS') for (const k of Object.keys(vista)) if (payload.uiSettings?.[k]) vista[k] = payload.uiSettings[k];
+          });
+          poner();
+        }
+
+        // Los componentes de Vue ya dibujados, para saber de qué chat es cada tarjeta
+        function buscar(nodo, prueba, todos) {
+          if (!nodo || typeof nodo !== 'object') return null;
+          const c = nodo.component;
+          if (c) {
+            if (prueba(c)) { if (!todos) return c; todos.push(c); return null; }
+            return buscar(c.subTree, prueba, todos);
+          }
+          if (nodo.suspense) return buscar(nodo.suspense.activeBranch, prueba, todos);
+          if (Array.isArray(nodo.children)) for (const hijo of nodo.children) { const r = buscar(hijo, prueba, todos); if (r) return r; }
+          return null;
+        }
+        const guardados = {};
+        function componente(nombre, prueba) {
+          if (!guardados[nombre] || guardados[nombre].isUnmounted) guardados[nombre] = buscar(document.getElementById('app')?._vnode, prueba);
+          return guardados[nombre];
+        }
+
+        // 3. La hora
+        function hora(segundos) {
+          const fecha = new Date(Number(segundos) * 1000);
+          if (!segundos || Number.isNaN(fecha.getTime())) return '';
+          const hoy = new Date();
+          const dias = Math.round((new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate()) - new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate())) / 864e5);
+          if (dias <= 0) return fecha.toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+          if (dias === 1) return 'Ayer';
+          if (dias < 7) { const dia = fecha.toLocaleDateString('es-CO', { weekday: 'long' }); return dia[0].toUpperCase() + dia.slice(1); }
+          return fecha.toLocaleDateString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric' });
+        }
+        const anotar = (el, dato, valor) => { if (!el) return; if (!valor) delete el.dataset[dato]; else if (el.dataset[dato] !== valor) el.dataset[dato] = valor; };
+
+        let listaVista = null;
+        function chats() {
+          const caja = document.querySelector('.conversations-list-wrap');
+          if (!caja) return;
+          if (caja !== listaVista) {
+            listaVista = caja;
+            // Chatwoot abre siempre en «Mías»
+            const pestanas = buscar(document.getElementById('app')._vnode, (c) => c.props && 'activeTab' in c.props && c.vnode.props?.onChatTabChange);
+            if (pestanas?.props.items?.some((i) => i.key === 'all')) pestanas.vnode.props.onChatTabChange('all');
+          }
+          if (!caja.querySelector(':scope > .sh-buscar')) {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'sh-buscar';
+            b.innerHTML = '<span class="i-lucide-search size-4" aria-hidden="true"></span>Buscar un chat o un mensaje';
+            b.addEventListener('click', () => vue().$router.push({ name: 'search' }));
+            caja.appendChild(b); // al final, para no estorbarle a Vue; custom.css lo sube
+          }
+          const lista = componente('lista', (c) => c.props && 'conversationList' in c.props);
+          const tarjetas = [];
+          if (lista) buscar(lista.subTree, (c) => c.props && 'chat' in c.props && 'isActiveChat' in c.props, tarjetas);
+          for (const t of tarjetas) anotar(t.subTree.el?.querySelector?.('span.text-xxs > div.text-xxs'), 'shHora', hora(t.props.chat?.timestamp));
+        }
+
+        // 4. Mi bandeja de entrada
+        function avisos() {
+          if (!document.querySelector('.inbox-card')) return;
+          const una = componente('aviso', (c) => c.props && 'inboxItem' in c.props);
+          const tarjetas = [];
+          if (una?.parent) buscar(una.parent.subTree, (c) => c.props && 'inboxItem' in c.props, tarjetas);
+          for (const t of tarjetas) {
+            const el = t.subTree.el;
+            if (!el?.dataset) continue;
+            anotar(el, 'shNombre', t.props.inboxItem?.primaryActor?.meta?.sender?.name);
+            anotar(el, 'shCanal', t.props.stateInbox?.name);
+          }
+        }
+        function repasar() {
+          try { chats(); avisos(); } catch (e) { console.warn('Vista de WhatsApp:', e); }
+        }
+
+        function iniciar() {
+          crearMenu();
+          // solo cuando cambia la lista: escribir una respuesta o abrir un chat no la vuelve a recorrer
+          const DE_LISTA = '.conversations-list-wrap, .inbox-card';
+          new MutationObserver((cambios) => {
+            const toca = cambios.some(({ target, addedNodes }) => (target.nodeType === Node.TEXT_NODE ? target.parentElement : target)?.closest?.(DE_LISTA)
+              || [...addedNodes].some((n) => n.nodeType === Node.ELEMENT_NODE && (n.matches(DE_LISTA) || n.querySelector(DE_LISTA))));
+            if (toca) repasar();
+          }).observe(document.body, { childList: true, subtree: true, characterData: true });
+          setInterval(repasar, 60000); // a medianoche, lo de hoy pasa a «Ayer»
+          repasar();
+        }
+        if (document.body) iniciar(); else document.addEventListener('DOMContentLoaded', iniciar);
+
+        // Chatwoot arma la lista apenas arranca, así que hay que llegar en ese mismo instante: Vue se anota en #app (__vue_app__) al montar
+        function esperarVue(caja) {
+          let app = caja.__vue_app__;
+          if (app) { alEntrar(app.config.globalProperties.$store); return; }
+          Object.defineProperty(caja, '__vue_app__', { configurable: true, enumerable: true, get: () => app, set(valor) { app = valor; if (valor) alEntrar(valor.config.globalProperties.$store); } });
+        }
+        const yaEsta = document.getElementById('app');
+        if (yaEsta) esperarVue(yaEsta);
+        else {
+          const lectura = new MutationObserver(() => { const caja = document.getElementById('app'); if (caja) { lectura.disconnect(); esperarVue(caja); } });
+          lectura.observe(html, { childList: true, subtree: true });
+        }
+      })();
+    </script>
+    <!-- /sh:vista-whatsapp -->
   </head>
   <body class="text-slate-600">
     <div id="app"></div>

@@ -57,3 +57,31 @@ Rails.application.config.to_prepare do
     end
   end
 end
+
+# La marca en lo que arma el servidor: correos, chat de la página web («Desarrollado por…»), encuestas y centro de ayuda. Chatwoot saca ese
+# nombre y ese enlace de la configuración guardada en la base; aquí solo se cambian al leerlos, así que la base queda igual. Si alguien pone
+# otro nombre en el administrador, manda ese.
+module SinHuellasMarca
+  CAMBIOS = {
+    'INSTALLATION_NAME' => ['Chatwoot', 'Chat Sin Huellas'],
+    'BRAND_NAME' => ['Chatwoot', 'Chat Sin Huellas'],
+    'BRAND_URL' => ['https://www.chatwoot.com', 'https://www.sinhuellas.co'],
+    'WIDGET_BRAND_URL' => ['https://www.chatwoot.com', 'https://www.sinhuellas.co']
+  }.freeze
+
+  private
+
+  def load_from_cache(config_key)
+    valor = super
+    de_fabrica, nuestro = CAMBIOS[config_key.to_s]
+    de_fabrica && valor == de_fabrica ? nuestro : valor
+  end
+end
+
+Rails.application.config.to_prepare do
+  begin
+    GlobalConfig.singleton_class.prepend(SinHuellasMarca)
+  rescue StandardError => e
+    Rails.logger.error("Marca de Sin Huellas: #{e.message}")
+  end
+end
