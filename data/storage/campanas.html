@@ -82,14 +82,13 @@
               <select id="origen" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"></select>
             </div>
           </div>
-          <label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" id="solo-permiso" class="size-4 mt-0.5 shrink-0 accent-n-blue-9" checked> <span>Solo a quienes aceptaron recibir promociones <span id="sin-permiso" class="text-n-slate-11"></span></span></label>
         </div>
       </div>
 
       <!-- Excel, CSV o números pegados -->
       <div id="de-archivo" class="hidden">
         <div class="grid gap-3">
-          <div id="soltar" class="sh-soltar grid gap-2 justify-items-center p-4 rounded-lg text-center">
+          <div id="soltar" class="sh-soltar grid gap-2 place-items-center p-4 rounded-lg text-center">
             <label class="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg outline outline-1 outline-n-container bg-n-button-color text-n-slate-12 text-sm font-medium cursor-pointer hover:bg-n-alpha-2">Elegir el Excel<input type="file" id="archivo" accept=".csv,.xlsx,.xls" class="sr-only"></label>
             <span id="archivo-nombre" class="min-w-0 text-sm text-n-slate-11 break-words">o arrástralo aquí. Basta con una columna de celulares.</span>
             <a href="#" id="ejemplo" class="text-sm font-medium text-n-brand">Descargar un ejemplo</a>
@@ -505,10 +504,10 @@
     const YA_CLIENTE = ['ASESORIA_PAGADA', 'ASESORIA_AGENDADA', 'ASESORIA_REALIZADA', 'PROCESO_ACTIVO', 'CARTERA'];
     const PUBLICOS = {
       interesados: { titulo: 'Interesados', detalle: 'Preguntaron por la asesoría o una promoción y no han pagado', hace: 0, es: (p) => !p.cliente && p.interesado },
-      recuperar: { titulo: 'Por recuperar', detalle: 'Escribieron, no tomaron nada y dejaron de responder', hace: 15, es: (p) => p.recuperar || !p.cliente },
+      recuperar: { titulo: 'Por recuperar', detalle: 'Escribieron, no tomaron nada y dejaron de responder', hace: 15, es: (p) => p.recuperar || (!p.cliente && p.escribio) },
       promesa: { titulo: 'Prometieron pagar', detalle: 'Dijeron que pagarían y no ha llegado el pago', hace: 0, es: (p) => !p.cliente && p.promesa },
       clientes: { titulo: 'Ya son clientes', detalle: 'Con asesoría pagada o un proceso con el bufete', hace: 0, es: (p) => p.cliente },
-      todos: { titulo: 'Todos los del chat', detalle: 'Cualquier persona que haya escrito', hace: 0, es: () => true },
+      todos: { titulo: 'Todos los del chat', detalle: 'Cualquier persona que haya escrito', hace: 0, es: (p) => p.escribio },
       archivo: { titulo: 'Excel o lista', detalle: 'Un archivo tuyo o números pegados' },
     };
     const ORIGEN = { tiktok_live: 'TikTok en vivo', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', anuncio: 'Anuncio', web: 'Página web', referido: 'Referido', directo: 'Directo' };
@@ -548,16 +547,20 @@
           const k = c.meta?.sender; const telefono = celular(k?.phone_number);
           if (!telefono) continue;
           const a = k.custom_attributes || {}; const etiquetas = c.labels || [];
-          const p = mapa.get(telefono) || { telefono, nombre: k.name || '', ultimo: 0, origen: '', cliente: false, interesado: false, promesa: false, recuperar: false, baja: false, permiso: false };
+          const p = mapa.get(telefono) || { telefono, nombre: k.name || '', ultimo: 0, escribio: false, origen: '', cliente: false, interesado: false, promesa: false, recuperar: false, baja: false };
           const tiene = (...x) => x.some((e) => etiquetas.includes(e));
+          // cómo va en el CRM, con el nombre que tenga el atributo: «Recuperar Cliente» o recuperar_cliente
+          const enElCrm = clave(a.estado_comercial || a.estado_comercial_app || '').replaceAll(' ', '_');
+          // Chatwoot anota la última actividad del contacto solo cuando escribe: quien solo recibió una campaña no la tiene
+          p.escribio ||= Boolean(k.last_activity_at);
           p.ultimo = Math.max(p.ultimo, k.last_activity_at || c.last_activity_at || 0);
           p.origen = p.origen || a.origen_prospecto || '';
-          p.cliente ||= YA_CLIENTE.includes(a.estado_cliente) || ['en_consultoria', 'proceso_activo', 'caso_de_exito'].includes(a.estado_comercial_app) || tiene('cliente-existente', 'pago-verificado');
+          p.cliente ||= YA_CLIENTE.includes(a.estado_cliente) || ['en_consultoria', 'proceso_activo', 'caso_de_exito'].includes(enElCrm) || tiene('cliente-existente', 'pago-verificado');
           p.promesa ||= a.estado_cliente === 'PROMESA_PAGO' || Boolean(a.fecha_promesa_pago) || tiene('promesa-pago');
-          p.interesado ||= p.promesa || a.estado_cliente === 'INTERESADO_ASESORIA' || a.estado_comercial_app === 'interesado' || (Boolean(a.servicio_interes) && a.servicio_interes !== 'por_definir') || tiene('respuesta-promo', 'cliente-potencial', 'pendiente-tomar-consulta');
-          p.recuperar ||= a.estado_comercial_app === 'recuperar_cliente';
+          // PROSPECTO: ya contó qué necesita; INTERESADO_ASESORIA: además recibió los datos de pago
+          p.interesado ||= p.promesa || ['PROSPECTO', 'INTERESADO_ASESORIA'].includes(a.estado_cliente) || enElCrm === 'interesado' || (Boolean(a.servicio_interes) && a.servicio_interes !== 'por_definir') || tiene('respuesta-promo', 'cliente-potencial', 'pendiente-tomar-consulta');
+          p.recuperar ||= enElCrm === 'recuperar_cliente';
           p.baja ||= Boolean(k.blocked) || a.permiso_promociones === 'no' || ['rechazado', 'revocado'].includes(a.consentimiento_1581) || tiene('baja-mensajes');
-          p.permiso ||= a.permiso_promociones === 'si';
           mapa.set(telefono, p);
         }
         gente = [...mapa.values()].sort((x, y) => y.ultimo - x.ultimo);
@@ -584,7 +587,7 @@
       mostrar('del-chat', publico !== 'archivo'); mostrar('de-archivo', publico === 'archivo');
       pintarPlantillas(); pintarVariables(true); actualizar();
     });
-    for (const id of ['hace', 'origen', 'solo-permiso', 'sin-clientes']) $(id).addEventListener('change', actualizar);
+    for (const id of ['hace', 'origen', 'sin-clientes']) $(id).addEventListener('change', actualizar);
 
     // Excel, CSV o pegados: todo termina en filas con columnas
     let libro = null;
@@ -633,16 +636,12 @@
 
     /** Quiénes quedan en la lista y por qué salieron los demás */
     function candidatos() {
-      const fuera = { invalidos: 0, repetidos: 0, bajas: 0, clientes: 0, sinPermiso: 0 };
+      const fuera = { invalidos: 0, repetidos: 0, bajas: 0, clientes: 0 };
       if (!publico) return { lista: [], fuera };
       const base = (nombre, telefono, otros) => ({ ...otros, telefono: `+${telefono}`, nombre: primerNombre(nombre) || $('sin-nombre').value.trim() || 'cliente', nombre_completo: String(nombre || '').trim() || $('sin-nombre').value.trim() || 'cliente' });
       if (publico !== 'archivo') {
         const lista = delPublico(publico, Number($('hace').value)).filter((p) => !$('origen').value || p.origen === $('origen').value);
-        const sin = lista.filter((p) => !p.permiso).length;
-        $('sin-permiso').textContent = sin ? `(${sin} no ${sin === 1 ? 'lo ha' : 'lo han'} dicho)` : '';
-        const quedan = $('solo-permiso').checked ? lista.filter((p) => p.permiso) : lista;
-        fuera.sinPermiso = lista.length - quedan.length;
-        return { lista: quedan.map((p) => ({ ...base(p.nombre, p.telefono), _ver: p.nombre, _ultimo: p.ultimo })), fuera };
+        return { lista: lista.map((p) => ({ ...base(p.nombre, p.telefono), _ver: p.nombre, _ultimo: p.ultimo })), fuera };
       }
       const conocidos = new Map((gente || []).map((p) => [p.telefono, p]));
       const vistos = new Set(); const lista = [];
@@ -668,7 +667,7 @@
       if (!listo) return;
       const n = lista.filter((p) => !quitados.has(p.telefono)).length;
       $('resumen-lista').textContent = n === 1 ? '1 persona va a recibir el mensaje' : `${n} personas van a recibir el mensaje`;
-      const por = [[fuera.invalidos, 'sin un celular válido'], [fuera.repetidos, 'repetidos'], [fuera.bajas, 'pidieron no recibir promociones'], [fuera.clientes, 'ya son clientes'], [fuera.sinPermiso, 'no han dicho si aceptan promociones'], [lista.length - n, 'quitados por ti']].filter(([x]) => x).map(([x, y]) => `${x} ${y}`);
+      const por = [[fuera.invalidos, 'sin un celular válido'], [fuera.repetidos, 'repetidos'], [fuera.bajas, 'pidieron no recibir promociones'], [fuera.clientes, 'ya son clientes'], [lista.length - n, 'quitados por ti']].filter(([x]) => x).map(([x, y]) => `${x} ${y}`);
       $('descartados').textContent = por.length ? `Por fuera: ${por.join(' · ')}.` : '';
       const q = clave($('buscar').value);
       verLista = lista.filter((p) => !q || clave(`${p._ver} ${p.telefono}`).includes(q));
