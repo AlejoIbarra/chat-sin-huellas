@@ -29,6 +29,27 @@
   </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style>
+    /* Tarjetas para elegir (público y plantilla). Los colores son los de Chatwoot y el tema de Sin Huellas */
+    .sh-opciones { display: grid; gap: .5rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+    #publicos { grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); }
+    @media (min-width: 640px) { #publicos { grid-template-columns: repeat(3, 1fr); } }
+    .sh-opcion { display: grid; gap: .25rem; align-content: start; min-width: 0; padding: .75rem; border: 0; border-radius: .75rem; background: rgb(var(--slate-2)); color: rgb(var(--slate-12)); text-align: start; cursor: pointer; outline: 1px solid rgb(var(--slate-5)); }
+    .sh-opcion:hover:enabled { outline-color: rgb(var(--slate-8)); }
+    .sh-opcion:focus-visible { outline: 2px solid rgb(var(--slate-9)); }
+    .sh-opcion[aria-pressed="true"] { outline: 2px solid rgb(var(--sh-activo-icono, 4 120 87)); background: rgb(var(--sh-activo-fondo, 236 253 245)); }
+    .sh-opcion:disabled { opacity: .55; cursor: not-allowed; }
+    .sh-opcion b { font-size: .875rem; font-weight: 600; overflow-wrap: anywhere; }
+    .sh-opcion small { font-size: .75rem; line-height: 1.1rem; color: rgb(var(--slate-11)); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .sh-opcion .sh-cuantos { font-size: 1.25rem; font-weight: 600; line-height: 1.5rem; }
+    .sh-lista { max-height: 16rem; overflow-y: auto; border-radius: .5rem; outline: 1px solid rgb(var(--slate-5)); }
+    .sh-lista label { display: flex; align-items: center; gap: .625rem; padding: .5rem .75rem; font-size: .8125rem; cursor: pointer; }
+    .sh-lista label + label { border-top: 1px solid rgb(var(--slate-4)); }
+    .sh-lista label > span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sh-lista small { color: rgb(var(--slate-11)); }
+    .sh-soltar { outline: 2px dashed rgb(var(--slate-7)); outline-offset: -2px; }
+    .sh-soltar.encima { outline-color: rgb(var(--sh-activo-icono, 4 120 87)); }
+  </style>
 </head>
 <body class="bg-n-background text-n-slate-12">
   <!-- Encabezado fijo: el botón de cerrar de la ventana (custom.css) queda siempre sobre su esquina derecha, nunca sobre el contenido -->
@@ -38,32 +59,98 @@
   </header>
 
   <main class="grid gap-4 max-w-4xl mx-auto p-4 sm:p-6">
-    <p id="subtitulo" class="text-sm text-n-slate-11">El bufete elige la plantilla, el archivo y la lista; el asistente envía en horario y nunca a quien pidió la baja.</p>
+    <p id="subtitulo" class="text-sm text-n-slate-11">Elige a quién le escribes y qué le dices. Sale en el horario del bufete y nunca a quien pidió la baja.</p>
 
     <p id="error-general" class="hidden p-3 rounded-lg bg-n-ruby-2 text-sm text-n-ruby-11 outline outline-1 outline-n-ruby-6" role="alert"></p>
 
-    <!-- 1. Plantilla -->
-    <section class="grid gap-3 min-w-0 p-4 sm:p-6 rounded-xl bg-n-solid-1 outline outline-1 outline-n-container" aria-labelledby="titulo-1">
-      <div class="pb-3 border-b border-n-weak"><h2 id="titulo-1" class="text-base font-semibold">1. Plantilla</h2></div>
-      <p id="para" class="hidden text-sm"></p>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <div id="campo-bandeja" class="grid gap-1 min-w-0">
-          <label for="bandeja" class="text-sm font-medium leading-6">Número de WhatsApp (bandeja)</label>
-          <select id="bandeja" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"><option>Cargando…</option></select>
-        </div>
-        <div class="grid gap-1 min-w-0">
-          <label for="plantilla" class="text-sm font-medium leading-6">Plantilla aprobada por Meta</label>
-          <select id="plantilla" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"><option value="">Elige primero la bandeja</option></select>
+    <!-- A quién -->
+    <section id="paso-lista" class="grid gap-4 min-w-0 p-4 sm:p-6 rounded-xl bg-n-solid-1 outline outline-1 outline-n-container" aria-labelledby="titulo-3">
+      <div class="pb-3 border-b border-n-weak"><h2 id="titulo-3" class="text-base font-semibold"><span class="paso"></span>¿A quién le escribes?</h2></div>
+      <div id="publicos" class="sh-opciones"></div>
+      <p id="estado-publicos" class="text-sm text-n-slate-11" role="status" aria-live="polite"></p>
+
+      <!-- Personas que ya escribieron al chat -->
+      <div id="del-chat" class="hidden">
+        <div class="grid gap-3">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <div class="grid gap-1 min-w-0">
+              <label for="hace" class="text-sm font-medium leading-6">Última vez que escribió</label>
+              <select id="hace" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"><option value="0">Cualquier fecha</option><option value="7">Hace más de 7 días</option><option value="15">Hace más de 15 días</option><option value="30">Hace más de 30 días</option><option value="60">Hace más de 60 días</option></select>
+            </div>
+            <div class="grid gap-1 min-w-0">
+              <label for="origen" class="text-sm font-medium leading-6">De dónde llegó</label>
+              <select id="origen" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"></select>
+            </div>
+          </div>
+          <label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" id="solo-permiso" class="size-4 mt-0.5 shrink-0 accent-n-blue-9" checked> <span>Solo a quienes aceptaron recibir promociones <span id="sin-permiso" class="text-n-slate-11"></span></span></label>
         </div>
       </div>
-      <p id="categoria" class="text-sm text-n-slate-11"></p>
+
+      <!-- Excel, CSV o números pegados -->
+      <div id="de-archivo" class="hidden">
+        <div class="grid gap-3">
+          <div id="soltar" class="sh-soltar grid gap-2 justify-items-center p-4 rounded-lg text-center">
+            <label class="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg outline outline-1 outline-n-container bg-n-button-color text-n-slate-12 text-sm font-medium cursor-pointer hover:bg-n-alpha-2">Elegir el Excel<input type="file" id="archivo" accept=".csv,.xlsx,.xls" class="sr-only"></label>
+            <span id="archivo-nombre" class="min-w-0 text-sm text-n-slate-11 break-words">o arrástralo aquí. Basta con una columna de celulares.</span>
+            <a href="#" id="ejemplo" class="text-sm font-medium text-n-brand">Descargar un ejemplo</a>
+          </div>
+          <details class="text-sm"><summary class="cursor-pointer font-medium">También puedes pegar los números</summary>
+            <div class="grid gap-1 pt-2"><textarea id="pegados" rows="4" aria-label="Números pegados" class="block w-full !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12 !p-3" placeholder="Uno por línea. Si quieres, con el nombre:&#10;3001234567, Ana Pérez"></textarea></div>
+          </details>
+          <div id="mapeo" class="hidden">
+            <div class="grid gap-3 sm:grid-cols-3">
+              <div id="campo-hoja" class="hidden"><div class="grid gap-1 min-w-0"><label for="hoja" class="text-sm font-medium leading-6">Hoja del Excel</label><select id="hoja" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"></select></div></div>
+              <div class="grid gap-1 min-w-0"><label for="col-telefono" class="text-sm font-medium leading-6">Columna del celular</label><select id="col-telefono" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"></select></div>
+              <div class="grid gap-1 min-w-0"><label for="col-nombre" class="text-sm font-medium leading-6">Columna del nombre</label><select id="col-nombre" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"></select></div>
+            </div>
+          </div>
+          <label class="flex items-start gap-2 text-sm cursor-pointer"><input type="checkbox" id="sin-clientes" class="size-4 mt-0.5 shrink-0 accent-n-blue-9"> Quitar de la lista a quienes ya son clientes</label>
+        </div>
+      </div>
+
+      <div id="personas" class="hidden">
+        <div class="grid gap-2">
+          <p id="resumen-lista" class="text-sm font-medium" role="status" aria-live="polite"></p>
+          <p id="descartados" class="text-sm text-n-slate-11"></p>
+          <details class="text-sm"><summary class="cursor-pointer font-medium">Ver y quitar personas</summary>
+            <div class="grid gap-2 pt-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="search" id="buscar" aria-label="Buscar en la lista" placeholder="Buscar por nombre o número" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12 !px-3 !w-auto flex-1 min-w-0">
+                <button type="button" id="marcar" class="inline-flex items-center justify-center gap-2 h-8 px-3 rounded-lg border-0 outline outline-1 outline-n-container bg-n-button-color text-n-slate-12 text-sm hover:enabled:bg-n-alpha-2">Marcar todas</button>
+                <button type="button" id="desmarcar" class="inline-flex items-center justify-center gap-2 h-8 px-3 rounded-lg border-0 outline outline-1 outline-n-container bg-n-button-color text-n-slate-12 text-sm hover:enabled:bg-n-alpha-2">Quitar todas</button>
+              </div>
+              <div id="lista-personas" class="sh-lista"></div>
+              <p id="mas-personas" class="text-xs text-n-slate-11"></p>
+            </div>
+          </details>
+        </div>
+      </div>
     </section>
 
-    <!-- 2. Archivo -->
+    <!-- Plantilla -->
+    <section id="paso-plantilla" class="grid gap-4 min-w-0 p-4 sm:p-6 rounded-xl bg-n-solid-1 outline outline-1 outline-n-container" aria-labelledby="titulo-1">
+      <div class="pb-3 border-b border-n-weak"><h2 id="titulo-1" class="text-base font-semibold"><span class="paso"></span>¿Qué mensaje les envías?</h2></div>
+      <p id="para" class="hidden text-sm"></p>
+      <div id="campo-bandeja" class="grid gap-1 min-w-0">
+        <label for="bandeja" class="text-sm font-medium leading-6">Sale desde</label>
+        <select id="bandeja" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"><option>Cargando…</option></select>
+      </div>
+      <div id="plantillas" class="sh-opciones"></div>
+      <details id="del-asistente" class="hidden text-sm"><summary class="cursor-pointer font-medium">Las que envía el asistente solo</summary><div id="plantillas-asistente" class="sh-opciones pt-2"></div></details>
+      <p id="categoria" class="text-sm text-n-slate-11"></p>
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        <span class="text-n-slate-11">¿Ninguna te sirve?</span>
+        <a id="nueva-plantilla" class="inline-flex items-center justify-center gap-2 h-8 px-3 rounded-lg border-0 outline outline-1 outline-n-container bg-n-button-color text-n-slate-12 text-sm hover:enabled:bg-n-alpha-2" target="_blank" rel="noopener">Crear una en el ERP</a>
+        <button id="sincronizar" type="button" class="inline-flex items-center justify-center gap-2 h-8 px-3 rounded-lg border-0 outline outline-1 outline-n-container bg-n-button-color text-n-slate-12 text-sm hover:enabled:bg-n-alpha-2">Ya la aprobaron: actualizar</button>
+        <span id="estado-sincronizar" role="status" aria-live="polite" class="text-n-slate-11"></span>
+      </div>
+    </section>
+
+        <!-- 2. Archivo -->
     <section id="paso-medio" class="hidden" aria-labelledby="titulo-2">
       <div class="grid gap-3 min-w-0 p-4 sm:p-6 rounded-xl bg-n-solid-1 outline outline-1 outline-n-container">
         <div class="grid gap-1 pb-3 border-b border-n-weak">
-          <h2 id="titulo-2" class="text-base font-semibold">2. <span id="titulo-medio">Imagen</span></h2>
+          <h2 id="titulo-2" class="text-base font-semibold"><span class="paso"></span><span id="titulo-medio">Imagen</span></h2>
           <p class="text-sm text-n-slate-11">Elige uno de la carpeta «Campañas», súbelo o pega su enlace</p>
         </div>
         <label class="justify-self-start inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg outline outline-1 outline-n-container bg-n-button-color text-n-slate-12 text-sm font-medium cursor-pointer hover:bg-n-alpha-2">Subir un archivo<input type="file" id="subir" class="sr-only"></label>
@@ -78,39 +165,15 @@
       </div>
     </section>
 
-    <!-- 3. Lista -->
-    <section id="paso-lista" class="grid gap-3 min-w-0 p-4 sm:p-6 rounded-xl bg-n-solid-1 outline outline-1 outline-n-container" aria-labelledby="titulo-3">
-      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 pb-3 border-b border-n-weak">
-        <h2 id="titulo-3" class="text-base font-semibold">3. Lista de números (Excel o CSV)</h2>
-        <a href="#" id="ejemplo" class="text-sm font-medium text-n-brand">Descargar ejemplo (.csv)</a>
-      </div>
-      <div class="flex flex-wrap items-center gap-2">
-        <label class="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-lg outline outline-1 outline-n-container bg-n-button-color text-n-slate-12 text-sm font-medium cursor-pointer hover:bg-n-alpha-2">Elegir el archivo<input type="file" id="archivo" accept=".csv,.xlsx,.xls" class="sr-only"></label>
-        <span id="archivo-nombre" class="min-w-0 text-sm text-n-slate-11 break-words">Ningún archivo elegido</span>
-      </div>
-      <div id="mapeo" class="hidden">
-        <div class="grid gap-3 sm:grid-cols-2">
-          <div class="grid gap-1 min-w-0">
-            <label for="col-telefono" class="text-sm font-medium leading-6">Columna del teléfono</label>
-            <select id="col-telefono" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"></select>
-          </div>
-          <div class="grid gap-1 min-w-0">
-            <label for="col-nombre" class="text-sm font-medium leading-6">Columna del nombre (opcional)</label>
-            <select id="col-nombre" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12"></select>
-          </div>
-        </div>
-      </div>
-      <p id="resumen-lista" class="text-sm text-n-slate-11"></p>
-    </section>
-
     <!-- 4. Variables -->
     <section id="paso-variables" class="hidden" aria-labelledby="titulo-4">
       <div class="grid gap-3 min-w-0 p-4 sm:p-6 rounded-xl bg-n-solid-1 outline outline-1 outline-n-container">
         <div class="grid gap-1 pb-3 border-b border-n-weak">
-          <h2 id="titulo-4" class="text-base font-semibold">4. Variables del mensaje</h2>
-          <p class="text-sm text-n-slate-11">Escribe el texto de cada una. Puedes usar columnas del Excel entre llaves, por ejemplo <b>{nombre}</b>.</p>
+          <h2 id="titulo-4" class="text-base font-semibold"><span class="paso"></span>Completa el mensaje</h2>
+          <p class="text-sm text-n-slate-11">Escribe cada dato o toca un botón para que cambie con cada persona.</p>
         </div>
         <div id="variables" class="grid gap-3"></div>
+        <div id="campo-sin-nombre" class="hidden"><div class="grid gap-1 min-w-0"><label for="sin-nombre" class="text-sm font-medium leading-6">Si no sabemos el nombre, decir</label><input type="text" id="sin-nombre" maxlength="40" value="cliente" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12 !px-3"></div></div>
         <div id="variables-encabezado" class="grid gap-3"></div>
         <div id="variables-botones" class="grid gap-3"></div>
       </div>
@@ -118,7 +181,7 @@
 
     <!-- 5. Vista previa -->
     <section class="grid gap-3 min-w-0 p-4 sm:p-6 rounded-xl bg-n-solid-1 outline outline-1 outline-n-container" aria-labelledby="titulo-5">
-      <div class="pb-3 border-b border-n-weak"><h2 id="titulo-5" class="text-base font-semibold">5. Vista previa y envío</h2></div>
+      <div class="pb-3 border-b border-n-weak"><h2 id="titulo-5" class="text-base font-semibold"><span class="paso"></span>Revisa y envía</h2></div>
       <div class="grid items-start gap-4 sm:grid-cols-2">
         <div class="sh-wa-fondo p-3 rounded-lg"><div id="vista" class="sh-wa-burbuja max-w-sm p-2 rounded-lg text-sm break-words shadow"><span class="text-n-slate-11">Elige una plantilla para ver cómo le llega al cliente.</span></div></div>
         <div class="grid gap-3">
@@ -127,10 +190,15 @@
             <input type="text" id="nombre" class="block w-full h-10 !px-3 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12 placeholder:text-n-slate-10" placeholder="Ej.: Promoción de octubre">
           </div>
           <div id="campo-programar" class="grid gap-1 min-w-0">
-            <label for="programada" class="text-sm font-medium leading-6">Programar (opcional; vacío = ahora)</label>
+            <label for="programada" class="text-sm font-medium leading-6">¿Cuándo? (vacío = lo antes posible)</label>
             <input type="datetime-local" id="programada" class="block w-full h-10 !px-3 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12">
           </div>
           <p id="costo" class="text-sm text-n-slate-11"></p>
+          <div id="campo-prueba" class="grid gap-1 min-w-0">
+            <label for="mi-numero" class="text-sm font-medium leading-6">Pruébala antes en tu celular</label>
+            <div class="flex gap-2"><input type="tel" id="mi-numero" placeholder="3001234567" class="block w-full h-10 !mb-0 rounded-lg border-0 bg-n-alpha-black2 outline outline-1 outline-offset-[-1px] outline-n-weak hover:outline-n-slate-6 focus:outline-n-brand text-base sm:text-sm text-n-slate-12 !px-3 flex-1 min-w-0"><button id="probar" type="button" class="inline-flex items-center justify-center h-10 px-4 rounded-lg border-0 outline outline-1 outline-n-container bg-n-button-color text-n-slate-12 text-sm font-medium hover:enabled:bg-n-alpha-2 disabled:opacity-50">Enviarme una</button></div>
+            <p id="estado-prueba" class="text-sm text-n-slate-11" role="status" aria-live="polite"></p>
+          </div>
         </div>
       </div>
       <div id="paso-aviso" class="grid gap-2 p-3 rounded-lg bg-n-amber-2 text-sm text-n-amber-12 outline outline-1 outline-n-amber-6">
@@ -210,6 +278,7 @@
     const PRECIO = { MARKETING: 0.0125, UTILITY: 0.0008 };
     // Nombre claro y para qué sirve cada plantilla nuestra: la lista vive en Chatwoot (vueapp.html.erb), que abre este lanzador
     const NOMBRES = (() => { try { return window.parent.shPlantillas || {}; } catch (e) { return {}; } })();
+    const ERP = 'https://plataforma.sinhuellas.co/configuracion/campanas';
     let sesion = {}; let bandejas = []; let plantillas = []; let plantilla = null; let medio = null; let filas = []; let columnas = [];
 
     const $ = (id) => document.getElementById(id);
@@ -224,10 +293,10 @@
     };
 
     function cookie(nombre) { const m = document.cookie.match(new RegExp('(^| )' + nombre + '=([^;]+)')); return m ? decodeURIComponent(m[2]) : null; }
-    async function chatwoot(ruta) {
-      const r = await fetch(API + ruta, { headers: { 'access-token': sesion['access-token'], client: sesion.client, uid: sesion.uid } });
-      if (!r.ok) throw new Error(`Chatwoot respondió ${r.status}`);
-      return r.json();
+    async function chatwoot(ruta, method = 'GET') {
+      const r = await fetch(API + ruta, { method, headers: { 'access-token': sesion['access-token'], client: sesion.client, uid: sesion.uid } });
+      if (!r.ok) throw Object.assign(new Error(`El chat respondió ${r.status}`), { estado: r.status });
+      return r.json().catch(() => ({}));
     }
     async function bot(cuerpo) {
       const r = await fetch(`${N8N}/webhook/campanas`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-cw-access-token': sesion['access-token'], 'x-cw-client': sesion.client, 'x-cw-uid': sesion.uid }, body: JSON.stringify(cuerpo) });
@@ -240,14 +309,22 @@
     async function iniciar() {
       try {
         sesion = JSON.parse(cookie('cw_d_session_info') || '{}');
-        if (!sesion['access-token']) throw new Error('Abre el lanzador desde Chatwoot con tu sesión iniciada.');
+        if (!sesion['access-token']) throw new Error('Abre el lanzador desde el chat con tu sesión iniciada.');
         const r = await chatwoot('/inboxes');
         bandejas = r.payload || [];
         const whatsapp = bandejas.filter((b) => b.channel_type === 'Channel::Whatsapp');
         const lista = whatsapp.length ? whatsapp : bandejas.filter((b) => b.channel_type === 'Channel::Api');
-        $('bandeja').innerHTML = '<option value="">— Elige el número —</option>' + lista.map((b) => `<option value="${b.id}">${texto(b.name)}${b.channel_type === 'Channel::Api' ? ' (pruebas)' : ''}</option>`).join('');
+        $('bandeja').innerHTML = '<option value="">— Elige el número —</option>' + lista.map((b) => `<option value="${b.id}">${texto(b.name)}${b.phone_number ? ` · ${texto(b.phone_number)}` : ''}${b.channel_type === 'Channel::Api' ? ' (pruebas)' : ''}</option>`).join('');
         if (CONV) await modoConversacion();
-        else refrescarCampanas();
+        else {
+          // el número de la última campaña; si no, el primero
+          const guardado = localStorage.getItem('sh-lanzador-numero');
+          $('bandeja').value = lista.some((b) => String(b.id) === guardado) ? guardado : String(lista[0]?.id || '');
+          $('bandeja').dispatchEvent(new Event('change'));
+          pintarPublicos();
+          cargarPersonas();
+          refrescarCampanas();
+        }
         actualizar();
       } catch (e) { error(e.message); }
     }
@@ -260,47 +337,80 @@
       $('subtitulo').textContent = 'Sale ya y a tu nombre: tú tomas la conversación y el asistente deja de responder en ella. Cuando la persona responda, puedes escribirle normal por 24 horas.';
       $('para').innerHTML = `Para: <b>${texto(destino.nombre || 'sin nombre')}</b> · ${texto(destino.telefono)}`;
       mostrar('para');
-      ['campo-bandeja', 'paso-lista', 'campo-nombre', 'campo-programar', 'paso-campanas'].forEach((id) => mostrar(id, false));
+      ['campo-bandeja', 'paso-lista', 'campo-nombre', 'campo-programar', 'campo-prueba', 'paso-campanas'].forEach((id) => mostrar(id, false));
       $('aviso-envio').textContent = 'Las promociones salen solo en el horario del bufete (Ley 2300 de 2023) y nunca a quien pidió la baja.';
       $('enviar').textContent = 'Enviar ahora';
       $('bandeja').value = String(c.inbox_id);
       $('bandeja').dispatchEvent(new Event('change'));
     }
 
-    $('bandeja').addEventListener('change', async (e) => {
-      const b = bandejas.find((x) => String(x.id) === e.target.value);
-      plantilla = null; actualizar();
-      if (!b) return;
-      if (b.channel_type === 'Channel::Api') plantillas = PLANTILLAS_PRUEBA;
-      else {
-        $('plantilla').innerHTML = '<option>Cargando plantillas…</option>';
-        const r = await chatwoot(`/inboxes/${b.id}/message_templates`).catch(() => ({}));
-        plantillas = (r.payload || r || []).filter((t) => (t.status || 'APPROVED').toUpperCase() === 'APPROVED');
+    const MARKETING = (t) => String(t?.category || '').toUpperCase() === 'MARKETING';
+    const titulo = (t) => NOMBRES[t.name]?.titulo || (t.name.charAt(0).toUpperCase() + t.name.slice(1)).replace(/_/g, ' ');
+    // Las que mejor van con cada público, de primeras
+    const RECOMENDADAS = { interesados: /promo|interes|seguimiento_asesoria|consulta/i, recuperar: /recupera|seguimiento|volver|extrana/i, clientes: /promo|saludo|navidad|gracias|recorda/i };
+    let cambioBandeja = 0;
+    async function cargarPlantillas() {
+      const b = bandejas.find((x) => String(x.id) === $('bandeja').value);
+      const turno = ++cambioBandeja;
+      plantillas = []; elegirPlantilla(null);
+      if (!b) { $('plantillas').innerHTML = ''; return; }
+      $('plantillas').innerHTML = '<p class="text-sm text-n-slate-11">Cargando plantillas…</p>';
+      let nuevas = PLANTILLAS_PRUEBA;
+      if (b.channel_type !== 'Channel::Api') {
+        try { const r = await chatwoot(`/inboxes/${b.id}/message_templates`); nuevas = r.payload || r || []; }
+        catch (e) { if (turno === cambioBandeja) $('plantillas').innerHTML = `<p class="text-sm text-n-ruby-11">No se pudieron cargar: ${texto(e.message)}</p>`; return; }
       }
-      // las nuestras con su nombre claro (vueapp.html.erb) y las que envía el asistente solo, aparte y al final
-      const opcion = ({ t, i, p }) => {
+      if (turno !== cambioBandeja) return; // ya eligió otro número
+      // las de códigos de acceso son del ERP: no sirven para escribirle a nadie
+      plantillas = nuevas.filter((t) => (t.status || 'APPROVED').toUpperCase() === 'APPROVED' && String(t.category).toUpperCase() !== 'AUTHENTICATION' && t.name !== 'hello_world');
+      pintarPlantillas();
+    }
+    function pintarPlantillas() {
+      const va = (t) => Boolean(!CONV && RECOMENDADAS[publico]?.test(t.name));
+      const tarjeta = ({ t, i }) => {
         const motivo = noSoportada(t);
-        return `<option value="${i}"${motivo ? ' disabled' : ''}>${texto(p ? p.titulo : `${t.name} · ${t.language} · ${t.category}`)}${motivo ? ` — no se puede: ${texto(motivo)}` : ''}</option>`;
+        const cuerpo = (t.components || []).find((c) => c.type === 'BODY')?.text || '';
+        const formato = ARCHIVOS[(t.components || []).find((c) => c.type === 'HEADER')?.format]?.titulo;
+        return `<button type="button" class="sh-opcion plantilla" data-i="${i}" aria-pressed="${plantilla === t}"${motivo ? ' disabled' : ''}><b>${texto(titulo(t))}</b>`
+          + `<small>${texto(motivo ? `No se puede usar aquí: ${motivo}` : cuerpo)}</small>`
+          + `<small>${[va(t) ? '★ Recomendada' : '', MARKETING(t) ? 'Promoción' : 'Aviso de servicio', formato ? `con ${formato.toLowerCase()}` : ''].filter(Boolean).join(' · ')}</small></button>`;
       };
-      const todas = plantillas.map((t, i) => ({ t, i, p: NOMBRES[t.name] }));
-      const delAsistente = todas.filter((x) => x.p?.quien === 'asistente');
-      $('plantilla').innerHTML = '<option value="">— Elige la plantilla —</option>' + todas.filter((x) => x.p?.quien !== 'asistente').map(opcion).join('')
-        + (delAsistente.length ? `<optgroup label="Las envía el asistente solo">${delAsistente.map(opcion).join('')}</optgroup>` : '');
+      const todas = plantillas.map((t, i) => ({ t, i })).sort((a, b) => va(b.t) - va(a.t));
+      const solas = todas.filter((x) => NOMBRES[x.t.name]?.quien === 'asistente' && !va(x.t));
+      $('plantillas').innerHTML = todas.filter((x) => !solas.includes(x)).map(tarjeta).join('') || '<p class="text-sm text-n-slate-11">Este número no tiene plantillas aprobadas.</p>';
+      $('plantillas-asistente').innerHTML = solas.map(tarjeta).join('');
+      mostrar('del-asistente', solas.length > 0);
+    }
+    $('bandeja').addEventListener('change', () => { if (!CONV) localStorage.setItem('sh-lanzador-numero', $('bandeja').value); cargarPlantillas(); });
+    $('paso-plantilla').addEventListener('click', (e) => { const b = e.target.closest('.plantilla'); if (b) elegirPlantilla(plantillas[Number(b.dataset.i)]); });
+    $('nueva-plantilla').href = ERP;
+    $('sincronizar').addEventListener('click', async () => {
+      const id = $('bandeja').value; if (!id) return;
+      $('sincronizar').disabled = true; $('estado-sincronizar').textContent = 'Preguntándole a Meta…';
+      try {
+        await chatwoot(`/inboxes/${id}/sync_templates`, 'POST');
+        await new Promise((listo) => { setTimeout(listo, 5000); }); // el chat las trae en segundo plano
+        await cargarPlantillas();
+        $('estado-sincronizar').textContent = 'Lista actualizada. Si no aparece, Meta aún la está revisando.';
+      } catch (e) { $('estado-sincronizar').textContent = [401, 403].includes(e.estado) ? 'Solo un administrador puede actualizarla.' : e.message; }
+      $('sincronizar').disabled = false;
     });
 
-    $('plantilla').addEventListener('change', (e) => {
-      plantilla = plantillas[Number(e.target.value)] || null;
+    function elegirPlantilla(t) {
+      plantilla = t;
       medio = null; temporal = null;
+      document.querySelectorAll('.plantilla').forEach((b) => b.setAttribute('aria-pressed', String(Boolean(t) && plantillas[Number(b.dataset.i)] === t)));
       const fmt = encabezado();
       mostrar('paso-medio', Boolean(ARCHIVOS[fmt]));
       $('titulo-medio').textContent = ARCHIVOS[fmt]?.titulo || 'Archivo';
       // el selector de archivos solo deja escoger el tipo que pide la plantilla
       $('subir').setAttribute('accept', ARCHIVOS[fmt]?.acepta || '');
       $('reglas-medio').textContent = ARCHIVOS[fmt] ? `WhatsApp acepta aquí: ${ARCHIVOS[fmt].reglas}` : '';
-      $('categoria').textContent = plantilla ? `${NOMBRES[plantilla.name] ? `${NOMBRES[plantilla.name].para} ` : ''}Categoría ${plantilla.category}: cada mensaje entregado cuesta unos USD ${PRECIO[String(plantilla.category).toUpperCase()] ?? PRECIO.MARKETING} (lo cobra Meta).` : '';
+      $('categoria').textContent = t ? `${NOMBRES[t.name] ? `${NOMBRES[t.name].para} ` : ''}Cada mensaje entregado cuesta unos USD ${PRECIO[String(t.category).toUpperCase()] ?? PRECIO.MARKETING} (lo cobra Meta).` : '';
+      if (!t) $('vista').innerHTML = '<span class="text-n-slate-11">Elige una plantilla para ver cómo le llega al cliente.</span>';
       if (visible('paso-medio')) cargarMedios();
       pintarVariables(); actualizar();
-    });
+    }
 
     const componente = (tipo) => (plantilla?.components || []).find((c) => c.type === tipo);
     const encabezado = () => componente('HEADER')?.format || null;
@@ -390,33 +500,206 @@
     });
     $('enlace').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('traer').click(); } });
 
-    // ───────── 3. Lista ─────────
-    $('archivo').addEventListener('change', (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      $('archivo-nombre').textContent = f.name;
-      const leer = (csv) => Papa.parse(csv, { header: true, skipEmptyLines: true, complete: (r) => {
-        filas = r.data; columnas = r.meta.fields || [];
-        const opciones = (nada) => (nada ? '<option value="">— Ninguna —</option>' : '') + columnas.map((c) => `<option value="${texto(c)}">${texto(c)}</option>`).join('');
-        $('col-telefono').innerHTML = opciones(false); $('col-nombre').innerHTML = opciones(true);
-        const tel = columnas.find((c) => /tel|cel|whats|numero|número|movil|móvil/i.test(c)); if (tel) $('col-telefono').value = tel;
-        const nom = columnas.find((c) => /^nombre|name/i.test(c)); if (nom) $('col-nombre').value = nom;
-        mostrar('mapeo'); actualizar();
-      } });
-      const r = new FileReader();
-      if (/\.xlsx?$/i.test(f.name)) { r.onload = (x) => { const wb = XLSX.read(x.target.result, { type: 'array' }); leer(XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]])); }; r.readAsArrayBuffer(f); }
-      else { r.onload = (x) => leer(x.target.result); r.readAsText(f); }
-    });
-    $('col-telefono').addEventListener('change', actualizar); $('col-nombre').addEventListener('change', actualizar);
+    // ───────── ¿A quién? ─────────
+    // Los públicos salen de lo que el asistente anota en cada contacto y de sus chats; nada se guarda aquí.
+    const YA_CLIENTE = ['ASESORIA_PAGADA', 'ASESORIA_AGENDADA', 'ASESORIA_REALIZADA', 'PROCESO_ACTIVO', 'CARTERA'];
+    const PUBLICOS = {
+      interesados: { titulo: 'Interesados', detalle: 'Preguntaron por la asesoría o una promoción y no han pagado', hace: 0, es: (p) => !p.cliente && p.interesado },
+      recuperar: { titulo: 'Por recuperar', detalle: 'Escribieron, no tomaron nada y dejaron de responder', hace: 15, es: (p) => p.recuperar || !p.cliente },
+      promesa: { titulo: 'Prometieron pagar', detalle: 'Dijeron que pagarían y no ha llegado el pago', hace: 0, es: (p) => !p.cliente && p.promesa },
+      clientes: { titulo: 'Ya son clientes', detalle: 'Con asesoría pagada o un proceso con el bufete', hace: 0, es: (p) => p.cliente },
+      todos: { titulo: 'Todos los del chat', detalle: 'Cualquier persona que haya escrito', hace: 0, es: () => true },
+      archivo: { titulo: 'Excel o lista', detalle: 'Un archivo tuyo o números pegados' },
+    };
+    const ORIGEN = { tiktok_live: 'TikTok en vivo', tiktok: 'TikTok', instagram: 'Instagram', facebook: 'Facebook', anuncio: 'Anuncio', web: 'Página web', referido: 'Referido', directo: 'Directo' };
+    let publico = null; let gente = null; let falloGente = ''; const quitados = new Set();
 
-    function destinos() {
-      if (CONV) return destino?.telefono ? [{ telefono: destino.telefono, nombre: destino.nombre }] : [];
+    /** Celular con indicativo, solo dígitos; vacío si WhatsApp no lo puede recibir */
+    function celular(v) {
+      const crudo = String(v ?? '').trim();
+      const d = crudo.replace(/\D/g, '').replace(/^00/, '');
+      if (/^3\d{9}$/.test(d)) return `57${d}`;
+      if (d.startsWith('57')) return /^573\d{9}$/.test(d) ? d : '';
+      return crudo.startsWith('+') && d.length >= 10 && d.length <= 15 ? d : '';
+    }
+    /** El primer nombre, con mayúscula inicial; vacío si el contacto se llama con un número o un emoji */
+    function primerNombre(n) {
+      const p = String(n || '').trim().split(/\s+/).map((x) => x.replace(/[^\p{L}'’-]/gu, '')).find((x) => x.length > 1) || '';
+      return p && p.charAt(0).toLocaleUpperCase('es') + p.slice(1).toLocaleLowerCase('es');
+    }
+
+    /** Las personas del chat, una por celular, con lo que se sabe de cada una */
+    async function cargarPersonas() {
+      gente = null; falloGente = ''; pintarPublicos();
+      try {
+        const pagina = async (n) => (await chatwoot(`/conversations?status=all&assignee_type=all&page=${n}`)).data;
+        const primera = await pagina(1);
+        const chats = [...primera.payload];
+        const total = primera.payload.length ? Math.ceil(primera.meta.all_count / primera.payload.length) : 0;
+        let sigue = 2;
+        await Promise.all([1, 2, 3, 4].map(async () => { while (sigue <= total) { const n = sigue++; chats.push(...(await pagina(n)).payload); $('estado-publicos').textContent = `Leyendo los chats… ${chats.length} de ${primera.meta.all_count}`; } }));
+        const mapa = new Map();
+        for (const c of chats) {
+          const k = c.meta?.sender; const telefono = celular(k?.phone_number);
+          if (!telefono) continue;
+          const a = k.custom_attributes || {}; const etiquetas = c.labels || [];
+          const p = mapa.get(telefono) || { telefono, nombre: k.name || '', ultimo: 0, origen: '', cliente: false, interesado: false, promesa: false, recuperar: false, baja: false, permiso: false };
+          const tiene = (...x) => x.some((e) => etiquetas.includes(e));
+          p.ultimo = Math.max(p.ultimo, k.last_activity_at || c.last_activity_at || 0);
+          p.origen = p.origen || a.origen_prospecto || '';
+          p.cliente ||= YA_CLIENTE.includes(a.estado_cliente) || ['en_consultoria', 'proceso_activo', 'caso_de_exito'].includes(a.estado_comercial_app) || tiene('cliente-existente', 'pago-verificado');
+          p.promesa ||= a.estado_cliente === 'PROMESA_PAGO' || Boolean(a.fecha_promesa_pago) || tiene('promesa-pago');
+          p.interesado ||= p.promesa || a.estado_cliente === 'INTERESADO_ASESORIA' || a.estado_comercial_app === 'interesado' || (Boolean(a.servicio_interes) && a.servicio_interes !== 'por_definir') || tiene('respuesta-promo', 'cliente-potencial', 'pendiente-tomar-consulta');
+          p.recuperar ||= a.estado_comercial_app === 'recuperar_cliente';
+          p.baja ||= Boolean(k.blocked) || a.permiso_promociones === 'no' || ['rechazado', 'revocado'].includes(a.consentimiento_1581) || tiene('baja-mensajes');
+          p.permiso ||= a.permiso_promociones === 'si';
+          mapa.set(telefono, p);
+        }
+        gente = [...mapa.values()].sort((x, y) => y.ultimo - x.ultimo);
+        $('estado-publicos').textContent = '';
+        const hay = [...new Set(gente.map((p) => p.origen).filter(Boolean))];
+        $('origen').innerHTML = `<option value="">Cualquier parte</option>${hay.map((o) => `<option value="${texto(o)}">${texto(ORIGEN[o] || o)}</option>`).join('')}`;
+      } catch (e) { falloGente = e.message; $('estado-publicos').textContent = `No se pudieron leer los chats (${e.message}). Puedes usar un Excel.`; }
+      pintarPublicos(); actualizar();
+    }
+
+    const dias = (p) => (Date.now() / 1000 - p.ultimo) / 86400;
+    const delPublico = (id, hace) => (gente || []).filter((p) => !p.baja && PUBLICOS[id].es(p) && (dias(p) >= hace || (id === 'recuperar' && p.recuperar)));
+    function pintarPublicos() {
+      $('publicos').innerHTML = Object.entries(PUBLICOS).map(([id, x]) => {
+        const n = id === 'archivo' ? '' : gente ? delPublico(id, x.hace).length : falloGente ? '—' : '…';
+        return `<button type="button" class="sh-opcion publico" data-id="${id}" aria-pressed="${publico === id}"${id !== 'archivo' && !gente ? ' disabled' : ''}>${n === '' ? '' : `<span class="sh-cuantos">${n}</span>`}<b>${x.titulo}</b><small>${x.detalle}</small></button>`;
+      }).join('');
+    }
+    $('publicos').addEventListener('click', (e) => {
+      const b = e.target.closest('.publico'); if (!b) return;
+      publico = b.dataset.id; quitados.clear(); $('buscar').value = ''; resultado('');
+      document.querySelectorAll('.publico').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      if (publico !== 'archivo') { $('hace').value = String(PUBLICOS[publico].hace); $('origen').value = ''; }
+      mostrar('del-chat', publico !== 'archivo'); mostrar('de-archivo', publico === 'archivo');
+      pintarPlantillas(); pintarVariables(true); actualizar();
+    });
+    for (const id of ['hace', 'origen', 'solo-permiso', 'sin-clientes']) $(id).addEventListener('change', actualizar);
+
+    // Excel, CSV o pegados: todo termina en filas con columnas
+    let libro = null;
+    function usarFilas(nuevas) {
+      filas = nuevas.filter((f) => Object.values(f).some((v) => String(v).trim()));
+      columnas = [...new Set(filas.flatMap((f) => Object.keys(f)))].filter((c) => c && !/^__EMPTY/.test(c));
+      quitados.clear();
+      const opciones = (nada) => (nada ? '<option value="">— No tiene —</option>' : '') + columnas.map((c) => `<option value="${texto(c)}">${texto(c)}</option>`).join('');
+      $('col-telefono').innerHTML = opciones(false); $('col-nombre').innerHTML = opciones(true);
+      // la del celular es la que más celulares válidos trae, se llame como se llame
+      const aciertos = (c) => filas.slice(0, 300).filter((f) => celular(f[c])).length;
+      const mejor = [...columnas].sort((a, b) => aciertos(b) - aciertos(a))[0]; if (mejor) $('col-telefono').value = mejor;
+      const nom = columnas.find((c) => /nombre|name|cliente/i.test(c) && c !== mejor); if (nom) $('col-nombre').value = nom;
+      mostrar('mapeo', columnas.length > 0); pintarVariables(true); actualizar();
+    }
+    function usarHoja() {
+      const hoja = libro.Sheets[$('hoja').value];
+      const crudas = XLSX.utils.sheet_to_json(hoja, { defval: '', raw: true });
+      // como se ven en Excel (fechas, precios), menos los números largos que Excel muestra como 3E+09
+      usarFilas(XLSX.utils.sheet_to_json(hoja, { defval: '', raw: false }).map((f, i) => Object.fromEntries(Object.entries(f).map(([k, v]) => [k.trim(), /^\d[.,]?\d*E\+\d+$/i.test(String(v)) ? String(crudas[i][k]) : String(v)]))));
+    }
+    async function leerArchivo(f) {
+      if (!f) return;
+      $('archivo-nombre').textContent = f.name; $('pegados').value = ''; mostrar('campo-hoja', false);
+      try {
+        if (/\.xlsx?$/i.test(f.name)) {
+          libro = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+          const hojas = libro.SheetNames.filter((n) => libro.Sheets[n]['!ref']);
+          $('hoja').innerHTML = hojas.map((n) => `<option>${texto(n)}</option>`).join('');
+          mostrar('campo-hoja', hojas.length > 1);
+          if (!hojas.length) throw new Error('El Excel está vacío.');
+          usarHoja();
+        } else if (/\.csv$/i.test(f.name)) usarFilas(Papa.parse((await f.text()).replace(/^\uFEFF/, ''), { header: true, skipEmptyLines: true, transformHeader: (c) => c.trim() }).data);
+        else throw new Error('Usa un archivo de Excel (.xlsx, .xls) o CSV.');
+      } catch (e) { usarFilas([]); $('archivo-nombre').textContent = `No se pudo leer «${f.name}»: ${e.message}`; }
+    }
+    $('archivo').addEventListener('change', (e) => { leerArchivo(e.target.files[0]); e.target.value = ''; });
+    $('hoja').addEventListener('change', usarHoja);
+    for (const tipo of ['dragover', 'dragleave', 'drop']) $('soltar').addEventListener(tipo, (e) => { e.preventDefault(); $('soltar').classList.toggle('encima', tipo === 'dragover'); if (tipo === 'drop') leerArchivo(e.dataTransfer.files[0]); });
+    $('pegados').addEventListener('input', () => {
+      mostrar('campo-hoja', false); $('archivo-nombre').textContent = 'o arrástralo aquí. Basta con una columna de celulares.';
+      usarFilas($('pegados').value.split(/\n/).map((l) => { const m = l.match(/\+?\d[\d\s().-]{8,}\d/); return m ? { Celular: m[0].trim(), Nombre: l.replace(m[0], '').replace(/^[\s,;:\t-]+|[\s,;:\t-]+$/g, '') } : { Celular: l.trim(), Nombre: '' }; }).filter((f) => f.Celular));
+      mostrar('mapeo', false);
+    });
+    for (const id of ['col-telefono', 'col-nombre']) $(id).addEventListener('change', () => { quitados.clear(); actualizar(); });
+
+    /** Quiénes quedan en la lista y por qué salieron los demás */
+    function candidatos() {
+      const fuera = { invalidos: 0, repetidos: 0, bajas: 0, clientes: 0, sinPermiso: 0 };
+      if (!publico) return { lista: [], fuera };
+      const base = (nombre, telefono, otros) => ({ ...otros, telefono: `+${telefono}`, nombre: primerNombre(nombre) || $('sin-nombre').value.trim() || 'cliente', nombre_completo: String(nombre || '').trim() || $('sin-nombre').value.trim() || 'cliente' });
+      if (publico !== 'archivo') {
+        const lista = delPublico(publico, Number($('hace').value)).filter((p) => !$('origen').value || p.origen === $('origen').value);
+        const sin = lista.filter((p) => !p.permiso).length;
+        $('sin-permiso').textContent = sin ? `(${sin} no ${sin === 1 ? 'lo ha' : 'lo han'} dicho)` : '';
+        const quedan = $('solo-permiso').checked ? lista.filter((p) => p.permiso) : lista;
+        fuera.sinPermiso = lista.length - quedan.length;
+        return { lista: quedan.map((p) => ({ ...base(p.nombre, p.telefono), _ver: p.nombre, _ultimo: p.ultimo })), fuera };
+      }
+      const conocidos = new Map((gente || []).map((p) => [p.telefono, p]));
+      const vistos = new Set(); const lista = [];
       const tel = $('col-telefono').value; const nom = $('col-nombre').value;
-      return filas.filter((f) => String(f[tel] || '').trim()).map((f) => ({ ...f, telefono: String(f[tel]).trim(), nombre: nom ? String(f[nom] || '').trim() : '' }));
+      for (const f of filas) {
+        const t = celular(f[tel]); const p = conocidos.get(t);
+        if (!t) fuera.invalidos++;
+        else if (vistos.has(t)) fuera.repetidos++;
+        else if (p?.baja) fuera.bajas++;
+        else if ($('sin-clientes').checked && p?.cliente) fuera.clientes++;
+        else {
+          vistos.add(t);
+          const otros = Object.fromEntries(Object.entries(f).filter(([k]) => !['telefono', 'nombre', 'nombre_completo'].includes(clave(k))));
+          lista.push({ ...base(nom ? f[nom] : '', t, otros), _ver: nom ? f[nom] : '' });
+        }
+      }
+      return { lista, fuera };
+    }
+    let verLista = [];
+    function pintarPersonas({ lista, fuera }) {
+      const listo = publico && (publico !== 'archivo' || filas.length);
+      mostrar('personas', Boolean(listo));
+      if (!listo) return;
+      const n = lista.filter((p) => !quitados.has(p.telefono)).length;
+      $('resumen-lista').textContent = n === 1 ? '1 persona va a recibir el mensaje' : `${n} personas van a recibir el mensaje`;
+      const por = [[fuera.invalidos, 'sin un celular válido'], [fuera.repetidos, 'repetidos'], [fuera.bajas, 'pidieron no recibir promociones'], [fuera.clientes, 'ya son clientes'], [fuera.sinPermiso, 'no han dicho si aceptan promociones'], [lista.length - n, 'quitados por ti']].filter(([x]) => x).map(([x, y]) => `${x} ${y}`);
+      $('descartados').textContent = por.length ? `Por fuera: ${por.join(' · ')}.` : '';
+      const q = clave($('buscar').value);
+      verLista = lista.filter((p) => !q || clave(`${p._ver} ${p.telefono}`).includes(q));
+      const fecha = (u) => (u ? new Date(u * 1000).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }) : '');
+      $('lista-personas').innerHTML = verLista.slice(0, 300).map((p) => `<label><input type="checkbox" class="size-4 shrink-0 accent-n-blue-9" data-t="${texto(p.telefono)}"${quitados.has(p.telefono) ? '' : ' checked'}><span>${texto(p._ver || 'Sin nombre')}</span><small>${texto(p.telefono)}${p._ultimo ? ` · ${fecha(p._ultimo)}` : ''}</small></label>`).join('');
+      $('mas-personas').textContent = verLista.length > 300 ? `Se muestran 300 de ${verLista.length}. Busca para ver a los demás.` : '';
+    }
+    $('buscar').addEventListener('input', actualizar);
+    $('lista-personas').addEventListener('change', (e) => { const t = e.target.dataset.t; if (e.target.checked) quitados.delete(t); else quitados.add(t); const arriba = $('lista-personas').scrollTop; actualizar(); $('lista-personas').scrollTop = arriba; });
+    $('marcar').addEventListener('click', () => { verLista.forEach((p) => quitados.delete(p.telefono)); actualizar(); });
+    $('desmarcar').addEventListener('click', () => { verLista.forEach((p) => quitados.add(p.telefono)); actualizar(); });
+
+    function destinos(todo = candidatos()) {
+      if (CONV) return destino?.telefono ? [{ telefono: destino.telefono, nombre: destino.nombre }] : [];
+      // del Excel salen solo las columnas que usa el mensaje: una cédula o una deuda no tienen por qué viajar
+      const escrito = [...document.querySelectorAll('#paso-variables input[id^="var-"]')].map((x) => x.value).join(' ');
+      const usados = new Set(['telefono', 'nombre', 'nombre_completo', ...[...escrito.matchAll(/\{([^{}]+)\}/g)].map((m) => clave(m[1]))]);
+      return todo.lista.filter((p) => !quitados.has(p.telefono)).map((p) => Object.fromEntries(Object.entries(p).filter(([k]) => usados.has(clave(k)))));
     }
 
     // ───────── 4. Variables ─────────
-    const campoVariable = (id, etiqueta, entrada) => `<div class="grid gap-1 min-w-0"><label for="${id}" class="${CLASE.etiqueta}">${etiqueta}</label>${entrada}</div>`;
-    function pintarVariables() {
+    const campoVariable = (id, etiqueta, entrada) => `<div class="grid gap-1 min-w-0"><label for="${id}" class="${CLASE.etiqueta}">${etiqueta}</label>${entrada}${fichas(id)}</div>`;
+    // Los datos de cada persona que se pueden poner en el mensaje: su nombre y, con Excel, cualquier columna
+    const datosPersona = () => (CONV ? [] : ['nombre', 'nombre_completo', ...(publico === 'archivo' ? columnas.filter((c) => ![clave($('col-telefono').value), clave($('col-nombre').value), 'nombre', 'telefono', 'nombre_completo'].includes(clave(c)) && !/[{}]/.test(c)) : [])]);
+    const NOMBRE_DATO = { nombre: 'Nombre', nombre_completo: 'Nombre completo' };
+    const fichas = (id) => (datosPersona().length ? `<div class="flex flex-wrap gap-1.5">${datosPersona().map((d) => `<button type="button" class="ficha ${CLASE.botonChico}" data-para="${id}" data-dato="${texto(d)}">+ ${texto(NOMBRE_DATO[d] || d)}</button>`).join('')}</div>` : '');
+    $('paso-variables').addEventListener('click', (e) => {
+      const b = e.target.closest('.ficha'); if (!b) return;
+      const campo = $(b.dataset.para); const dato = `{${b.dataset.dato}}`;
+      const [a, z] = [campo.selectionStart ?? campo.value.length, campo.selectionEnd ?? campo.value.length];
+      campo.value = campo.value.slice(0, a) + dato + campo.value.slice(z);
+      campo.focus(); campo.setSelectionRange(a + dato.length, a + dato.length); actualizar();
+    });
+    /** `conservar`: cambió el público o el Excel, no la plantilla; lo escrito se queda */
+    function pintarVariables(conservar) {
+      const escrito = conservar ? Object.fromEntries([...document.querySelectorAll('#paso-variables input[id^="var-"]')].map((x) => [x.id, x.value])) : {};
       const vs = variables();
       const ve = variablesEncabezado();
       const vb = botonesVariables();
@@ -431,9 +714,10 @@
       const cuerpoTexto = String(componente('BODY')?.text || '');
       const ejemplos = componente('BODY')?.example?.body_text?.[0] || [];
       const saluda = (v) => /^nombre$/i.test(v) || new RegExp(`Hola,?\\s*\\{\\{\\s*${v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\}\\}`, 'i').test(cuerpoTexto);
-      $('variables').innerHTML = vs.map((v, i) => campoVariable(`var-${i}`, `{{${texto(v)}}}`,
-        `<input type="text" id="var-${i}" class="variable ${CLASE.campo}" data-v="${texto(v)}" value="${saluda(v) ? '{nombre}' : ''}" placeholder="${texto(ejemplos[i] ? `Ej.: ${ejemplos[i]}` : 'Escribe el valor o usa {columna}')}">`)).join('');
+      $('variables').innerHTML = vs.map((v, i) => campoVariable(`var-${i}`, `Dato {{${texto(v)}}}`,
+        `<input type="text" id="var-${i}" class="variable ${CLASE.campo}" data-v="${texto(v)}" value="${saluda(v) ? '{nombre}' : ''}" placeholder="${texto(ejemplos[i] ? `Ej.: ${ejemplos[i]}` : 'Escribe el valor')}">`)).join('');
       document.querySelectorAll('.variable').forEach((el) => el.addEventListener('input', actualizar));
+      for (const [id, v] of Object.entries(escrito)) if ($(id)) $(id).value = v;
     }
     const valores = () => Object.fromEntries([...document.querySelectorAll('.variable')].map((el) => [el.dataset.v, el.value.trim()]));
     const valoresEncabezado = () => Object.fromEntries([...document.querySelectorAll('.variable-encabezado')].map((el) => [el.dataset.v, el.value.trim()]));
@@ -442,7 +726,7 @@
 
     // ───────── 5. Vista previa, costo y envío ─────────
     function vistaPrevia(lista) {
-      const v = valores(); const fila = lista[0] || { nombre: 'Juan' };
+      const v = valores(); const fila = lista[0] || { nombre: 'Ana', nombre_completo: 'Ana Pérez' };
       // una variable sin valor se ve como {{1}}: así se nota qué falta
       const cuerpo = String(componente('BODY')?.text || '').replace(/\{\{\s*([^}]+?)\s*\}\}/g, (_, k) => (v[k] ? rellenar(v[k], fila) : `{{${k}}}`));
       const fmt = encabezado();
@@ -457,9 +741,10 @@
     /** Lo que falta para poder enviar, en palabras (el botón se activa cuando no falta nada) */
     function faltantes(lista, promo) {
       const f = [];
-      if (!plantilla) return ['elegir la plantilla'];
+      if (!CONV && !publico) f.push('elegir a quién le escribes');
+      else if (!CONV && !lista.length) f.push(publico === 'archivo' && !filas.length ? 'cargar el Excel o pegar los números' : 'dejar al menos una persona en la lista');
+      if (!plantilla) return [...f, 'elegir el mensaje'];
       if (ARCHIVOS[encabezado()] && !medio) f.push(`elegir ${encabezado() === 'IMAGE' ? 'la imagen' : encabezado() === 'VIDEO' ? 'el video' : 'el PDF'}`);
-      if (!CONV && !lista.length) f.push('cargar la lista de números');
       const sinValor = [...variables().filter((v) => !valores()[v]).map((v) => `{{${v}}}`), ...variablesEncabezado().filter((v) => !valoresEncabezado()[v]).map((v) => `{{${v}}} del encabezado`),
         ...valoresBotones().flatMap((x, i) => (botonesVariables()[i] && !x ? [`el botón «${botonesVariables()[i].texto}»`] : []))];
       if (sinValor.length) f.push(`llenar ${sinValor.join(', ')}`);
@@ -469,20 +754,42 @@
     }
 
     function actualizar() {
-      const lista = destinos();
-      $('resumen-lista').textContent = filas.length ? `${lista.length} números en la lista (los repetidos y los inválidos se descartan al programar).` : '';
+      const todo = CONV ? null : candidatos();
+      const lista = destinos(todo);
+      if (!CONV) pintarPersonas(todo);
+      // los pasos que no aplican no se ven: los demás se cuentan seguidos
+      [...document.querySelectorAll('.paso')].filter((x) => !x.closest('section.hidden')).forEach((x, n) => { x.textContent = `${n + 1}. `; });
+      mostrar('campo-sin-nombre', !CONV && /\{\s*nombre(_completo)?\s*\}/i.test([...Object.values(valores()), ...Object.values(valoresEncabezado())].join(' ')));
+      // una columna del Excel vacía deja un hueco en el mensaje, y Meta lo rechaza
+      const vacias = CONV ? 0 : lista.filter((p) => [...Object.values(valores()), ...Object.values(valoresEncabezado()), ...valoresBotones()].some((v) => v && !rellenar(v, p).trim())).length;
       const precio = PRECIO[String(plantilla?.category || 'MARKETING').toUpperCase()] ?? PRECIO.MARKETING;
       const promo = String(plantilla?.category || '').toUpperCase() === 'MARKETING';
       if (CONV) {
         $('costo').textContent = plantilla ? `Costo: unos USD ${precio} (lo cobra Meta si se entrega).` : '';
         mostrar('paso-aviso', promo);
       } else $('costo').textContent = plantilla && lista.length ? `Costo estimado: USD ${(lista.length * precio).toFixed(2)} (${lista.length} × ${precio}). Lo cobra Meta por mensaje entregado.` : '';
+      if (vacias) $('costo').textContent += ` Ojo: a ${vacias} ${vacias === 1 ? 'persona le' : 'personas les'} falta un dato que usa el mensaje y no ${vacias === 1 ? 'le' : 'les'} va a llegar.`;
       if (plantilla) vistaPrevia(lista);
       const falta = faltantes(lista, promo);
       $('falta').textContent = falta.length ? `Falta: ${falta.join(' · ')}.` : '';
       mostrar('falta', falta.length > 0);
       $('enviar').disabled = falta.length > 0;
+      if (!CONV) $('enviar').textContent = lista.length ? `Programar para ${lista.length} ${lista.length === 1 ? 'persona' : 'personas'}` : 'Programar campaña';
+      $('probar').disabled = faltantes([{}], promo).some((x) => !/a quién|nombre a la campaña/.test(x)) || !celular($('mi-numero').value);
     }
+    ['sin-nombre', 'mi-numero'].forEach((id) => $(id).addEventListener('input', actualizar));
+    // La prueba es una campaña de una sola persona: sigue el mismo camino que la de verdad
+    $('probar').addEventListener('click', async () => {
+      $('probar').disabled = true; $('estado-prueba').textContent = 'Enviando…';
+      try {
+        const persona = destinos()[0] || { nombre: 'Ana', nombre_completo: 'Ana Pérez' };
+        const r = await bot({ accion: 'crear', nombre: `Prueba · ${$('nombre').value.trim() || titulo(plantilla)}`, inbox_id: Number($('bandeja').value), plantilla, variables: valores(), encabezado: valoresEncabezado(), botones: valoresBotones(), medio_id: medio?.id || null,
+          destinos: [{ ...persona, telefono: `+${celular($('mi-numero').value)}` }], programada_para: null, acepto_aviso: $('acepto').checked });
+        $('estado-prueba').textContent = `Lista: te llega ${fechaCorta(r.campana.sale_desde)}`;
+        refrescarCampanas();
+      } catch (e) { $('estado-prueba').textContent = e.message; }
+      $('probar').disabled = false;
+    });
     ['acepto', 'nombre'].forEach((id) => $(id).addEventListener('input', actualizar)); $('acepto').addEventListener('change', actualizar);
 
     $('enviar').addEventListener('click', async () => {
@@ -601,7 +908,7 @@
 
     $('ejemplo').addEventListener('click', (e) => {
       e.preventDefault();
-      const csv = 'Telefono,Nombre,Ciudad\n+573001234567,Juan Pérez,Pasto\n3119876543,María Gómez,Ipiales\n';
+      const csv = '\uFEFFCelular,Nombre,Ciudad\n+573001234567,Juan Pérez,Pasto\n3119876543,María Gómez,Ipiales\n';
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' })); a.download = 'ejemplo_campana_sin_huellas.csv'; a.click();
     });
 
