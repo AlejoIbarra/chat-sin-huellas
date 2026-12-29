@@ -317,8 +317,8 @@
         $('bandeja').innerHTML = '<option value="">— Elige el número —</option>' + lista.map((b) => `<option value="${b.id}">${texto(b.name)}${b.phone_number ? ` · ${texto(b.phone_number)}` : ''}${b.channel_type === 'Channel::Api' ? ' (pruebas)' : ''}</option>`).join('');
         if (CONV) await modoConversacion();
         else {
-          // el número de la última campaña; si no, el primero
-          const guardado = localStorage.getItem('sh-lanzador-numero');
+          // el número que la persona eligió la última vez; si no, el que más chats tiene (cargarPersonas)
+          const guardado = localStorage.getItem('sh-lanzador-bandeja');
           $('bandeja').value = lista.some((b) => String(b.id) === guardado) ? guardado : String(lista[0]?.id || '');
           $('bandeja').dispatchEvent(new Event('change'));
           pintarPublicos();
@@ -381,7 +381,7 @@
       $('plantillas-asistente').innerHTML = solas.map(tarjeta).join('');
       mostrar('del-asistente', solas.length > 0);
     }
-    $('bandeja').addEventListener('change', () => { if (!CONV) localStorage.setItem('sh-lanzador-numero', $('bandeja').value); cargarPlantillas(); });
+    $('bandeja').addEventListener('change', (e) => { if (!CONV && e.isTrusted) localStorage.setItem('sh-lanzador-bandeja', $('bandeja').value); cargarPlantillas(); });
     $('paso-plantilla').addEventListener('click', (e) => { const b = e.target.closest('.plantilla'); if (b) elegirPlantilla(plantillas[Number(b.dataset.i)]); });
     $('nueva-plantilla').href = ERP;
     $('sincronizar').addEventListener('click', async () => {
@@ -538,6 +538,11 @@
         const total = primera.payload.length ? Math.ceil(primera.meta.all_count / primera.payload.length) : 0;
         let sigue = 2;
         await Promise.all([1, 2, 3, 4].map(async () => { while (sigue <= total) { const n = sigue++; chats.push(...(await pagina(n)).payload); $('estado-publicos').textContent = `Leyendo los chats… ${chats.length} de ${primera.meta.all_count}`; } }));
+        if (!localStorage.getItem('sh-lanzador-bandeja') && !plantilla) {
+          const chatsDe = (id) => chats.filter((c) => String(c.inbox_id) === id).length;
+          const mejor = [...$('bandeja').options].map((o) => o.value).filter(Boolean).sort((a, b) => chatsDe(b) - chatsDe(a))[0];
+          if (mejor && mejor !== $('bandeja').value) { $('bandeja').value = mejor; $('bandeja').dispatchEvent(new Event('change')); }
+        }
         const mapa = new Map();
         for (const c of chats) {
           const k = c.meta?.sender; const telefono = celular(k?.phone_number);
